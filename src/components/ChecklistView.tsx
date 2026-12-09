@@ -10,6 +10,7 @@ import {
 import {
   CHECKLIST_ITEMS,
   GUIDE_DISCLAIMER,
+  GUIDE_SECTIONS,
   LOCAL_SETTLEMENT_PRIORITY,
   NavGroupId,
   SETTLEMENT_TIP,
@@ -66,13 +67,13 @@ export const ChecklistView: React.FC<ChecklistViewProps> = ({
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div>
             <p className="text-[12px] font-semibold text-[#5B5CE6]">
-              Section 18 · Interactive Settlement Tracker
+              Personal Settlement Tracker
             </p>
             <h2 className="mt-1 text-[20px] font-bold tracking-tight text-[#1E2029]">
-              First-Month Setup Checklist
+              MY CHECKLIST
             </h2>
             <p className="mt-1 text-[13px] text-[#6E7287]">
-              A sensible order for organising the essentials after arrival in Perth. Progress saves automatically on this device.
+              First-month setup checklist — a sensible order for organising the essentials after arrival in Perth. Progress saves automatically on this device.
             </p>
           </div>
 
@@ -193,7 +194,10 @@ export const ChecklistView: React.FC<ChecklistViewProps> = ({
                           className="shrink-0 inline-flex items-center gap-1 rounded-lg bg-white border border-[#E6E8F2] px-2.5 py-1 text-[11px] font-semibold text-[#5B5CE6] hover:bg-[#EEF0FF] transition-colors whitespace-nowrap"
                         >
                           <FolderOpen className="h-3 w-3" />
-                          <span>Sec {item.relatedSection}</span>
+                          <span>
+                            {GUIDE_SECTIONS.find((s) => s.number === item.relatedSection)
+                              ?.shortTitle ?? 'View Guide'}
+                          </span>
                         </button>
                       )}
                     </div>

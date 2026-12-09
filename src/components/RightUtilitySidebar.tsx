@@ -117,6 +117,8 @@ export const RightUtilitySidebar: React.FC<RightUtilitySidebarProps> = ({
     if (
       activeNav === 'essentials-home' ||
       activeNav === 'food-retail' ||
+      activeNav === 'parks-recs' ||
+      activeNav === 'perth-news' ||
       activeNav === 'transport-auto' ||
       activeNav === 'health-pets-gov'
     ) {
@@ -305,7 +307,7 @@ export const RightUtilitySidebar: React.FC<RightUtilitySidebarProps> = ({
                       {sec.fieldNoteTitle || sec.shortTitle}
                     </div>
                     <div className="text-[11px] text-[#8A8E9E]">
-                      Sec {sec.number} · {sec.shortTitle}
+                      {sec.shortTitle}
                     </div>
                   </div>
                 </button>
@@ -324,7 +326,7 @@ export const RightUtilitySidebar: React.FC<RightUtilitySidebarProps> = ({
                     onClick={() => onJumpToSection(sec.group, sec.number)}
                     className="mt-2 inline-flex items-center gap-1 text-[11.5px] font-semibold text-[#5B5CE6] hover:text-[#4A4BD4]"
                   >
-                    <span>Open Sec {sec.number} directory</span>
+                    <span>Open {sec.shortTitle}</span>
                     <ArrowUpRight className="h-3 w-3" />
                   </button>
                 )}
@@ -338,7 +340,7 @@ export const RightUtilitySidebar: React.FC<RightUtilitySidebarProps> = ({
       <section>
         <div className="mb-3 flex items-center justify-between">
           <h3 className="text-[14px] font-bold text-[#1E2029]">Fremantle Target</h3>
-          <span className="text-[11px] font-medium text-[#8A8E9E]">Sec 07 &amp; 15</span>
+          <span className="text-[11px] font-medium text-[#8A8E9E]">Rentals &amp; Pets</span>
         </div>
 
         <div className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-[#4D4EDB] via-[#5F5CEB] to-[#7C6AF4] p-4 text-white shadow-[0_16px_30px_-12px_rgba(85,88,227,0.65)]">

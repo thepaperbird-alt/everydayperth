@@ -5,11 +5,13 @@ import {
   Check,
   Copy,
   HeartPulse,
+  Newspaper,
   PhoneCall,
   Pin,
   Search,
   ShieldAlert,
   TrainFront,
+  Trees,
   X,
 } from 'lucide-react';
 import {
@@ -267,7 +269,7 @@ export const PinShortcutsModal: React.FC<PinShortcutsModalProps> = ({
                       {p.name}
                     </div>
                     <div className="truncate text-[11.5px] text-[#8A8E9E]">
-                      Sec {p.sectionNumber} · {p.sectionTitle}
+                      {p.sectionTitle}
                     </div>
                   </div>
                 </div>
@@ -350,6 +352,38 @@ export const MobileMoreDrawer: React.FC<MobileMoreDrawerProps> = ({
 
         {/* Extra nav categories not on the 4-tab bottom bar */}
         <div className="mt-4 space-y-1.5 pb-5 border-b border-[#F0F1F7]">
+          <button
+            type="button"
+            onClick={() => {
+              onSelectNav('parks-recs');
+              onClose();
+            }}
+            className={`flex w-full items-center gap-3 rounded-2xl px-3.5 py-2.5 text-[13.5px] font-semibold ${
+              activeNav === 'parks-recs'
+                ? 'bg-[#5B5CE6] text-white'
+                : 'bg-[#F8F9FD] text-[#1E2029]'
+            }`}
+          >
+            <Trees className="h-4 w-4" />
+            <span>Parks &amp; Recs</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => {
+              onSelectNav('perth-news');
+              onClose();
+            }}
+            className={`flex w-full items-center gap-3 rounded-2xl px-3.5 py-2.5 text-[13.5px] font-semibold ${
+              activeNav === 'perth-news'
+                ? 'bg-[#5B5CE6] text-white'
+                : 'bg-[#F8F9FD] text-[#1E2029]'
+            }`}
+          >
+            <Newspaper className="h-4 w-4" />
+            <span>Perth News</span>
+          </button>
+
           <button
             type="button"
             onClick={() => {

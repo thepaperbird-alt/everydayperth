@@ -5,12 +5,12 @@ import {
   Check,
   Copy,
   MapPin,
-  Pin,
   Phone,
   Info,
   RotateCcw,
 } from 'lucide-react';
 import {
+  getGoogleMapsUrl,
   GUIDE_SECTIONS,
   GuideSection,
   NavGroupId,
@@ -26,9 +26,7 @@ interface DirectoryViewProps {
   quickFilter: QuickFilterId;
   onResetFilters: () => void;
   savedIds: string[];
-  pinnedIds: string[];
   onToggleSave: (id: string) => void;
-  onTogglePin: (id: string) => void;
 }
 
 const GROUP_TITLES: Record<string, { title: string; subtitle: string }> = {
@@ -38,7 +36,15 @@ const GROUP_TITLES: Record<string, { title: string; subtitle: string }> = {
   },
   'food-retail': {
     title: 'Food & Retail',
-    subtitle: 'Food delivery, supermarkets, Indian & Asian groceries, online retail and shopping malls.',
+    subtitle: 'Food delivery, groceries & Indian food, food streets near Fremantle, online retail and shopping malls.',
+  },
+  'parks-recs': {
+    title: 'Parks & Recs',
+    subtitle: "Children's playgrounds, forests, botanic parks, lakes, zoos, wildlife parks, amusements and sightseeing.",
+  },
+  'perth-news': {
+    title: 'Perth News',
+    subtitle: 'Local Perth newspapers, Fremantle community media, Fremantle Hospital updates and WA emergency alerts.',
   },
   'transport-auto': {
     title: 'Transport & Auto',
@@ -54,7 +60,7 @@ const GROUP_TITLES: Record<string, { title: string; subtitle: string }> = {
   },
   'all-directories': {
     title: 'Complete Perth Directory',
-    subtitle: 'All 17 settlement & daily living directory sections from Everyday Perth.',
+    subtitle: 'Every Perth settlement, food, park, news and daily living directory in one place.',
   },
 };
 
@@ -66,9 +72,7 @@ export const DirectoryView: React.FC<DirectoryViewProps> = ({
   quickFilter,
   onResetFilters,
   savedIds,
-  pinnedIds,
   onToggleSave,
-  onTogglePin,
 }) => {
   const [copiedId, setCopiedId] = useState<string | null>(null);
 
@@ -200,7 +204,7 @@ export const DirectoryView: React.FC<DirectoryViewProps> = ({
                     : 'bg-[#F6F7FB] text-[#5D6175] hover:bg-[#EEF0FF] hover:text-[#1E2029]'
                 }`}
               >
-                {sec.number}. {sec.shortTitle}
+                {sec.shortTitle}
               </button>
             );
           })}
@@ -237,7 +241,7 @@ export const DirectoryView: React.FC<DirectoryViewProps> = ({
               <div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-[#F0F1F7] pb-2.5">
                 <div>
                   <h3 className="text-[16px] font-bold text-[#1E2029] tracking-tight">
-                    {section.number}. {section.title}
+                    {section.title}
                   </h3>
                   <p className="text-[12px] text-[#8A8E9E] mt-0.5">{section.subtitle}</p>
                 </div>
@@ -266,8 +270,8 @@ export const DirectoryView: React.FC<DirectoryViewProps> = ({
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 {section.providers.map((provider) => {
                   const isSaved = savedIds.includes(provider.id);
-                  const isPinned = pinnedIds.includes(provider.id);
                   const isCopied = copiedId === provider.id;
+                  const mapsUrl = getGoogleMapsUrl(provider);
 
                   const metaTags: string[] = [];
                   if (provider.fremantleFocus) metaTags.push('Fremantle focus');
@@ -301,51 +305,42 @@ export const DirectoryView: React.FC<DirectoryViewProps> = ({
                               href={provider.url}
                               target={provider.phone ? undefined : '_blank'}
                               rel={provider.phone ? undefined : 'noopener noreferrer'}
-                              className="truncate text-[14px] font-bold text-[#1E2029] hover:text-[#5B5CE6] transition-colors"
+                              className="text-[14px] font-bold leading-snug text-[#1E2029] hover:text-[#5B5CE6] transition-colors"
                             >
                               {provider.name}
                             </a>
 
                             <div className="flex items-center gap-1 shrink-0">
-                              <button
-                                type="button"
-                                onClick={() => onTogglePin(provider.id)}
-                                title={
-                                  isPinned
-                                    ? 'Unpin from Quick Shortcuts'
-                                    : 'Pin to Quick Shortcuts bar'
-                                }
-                                aria-label={
-                                  isPinned
-                                    ? `Unpin ${provider.name}`
-                                    : `Pin ${provider.name}`
-                                }
-                                className={`flex h-7 w-7 items-center justify-center rounded-lg transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#5B5CE6] ${
-                                  isPinned
-                                    ? 'bg-[#EEF0FF] text-[#5B5CE6]'
-                                    : 'text-[#9DA1B3] hover:bg-[#F0F1F8] hover:text-[#1E2029]'
-                                }`}
+                              <a
+                                href={mapsUrl}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                title={`Open ${provider.name} in Google Maps`}
+                                aria-label={`Open ${provider.name} in Google Maps`}
+                                className="inline-flex items-center gap-1 rounded-lg bg-white border border-[#E6E8F2] px-2 py-1 text-[11px] font-semibold text-[#5C6073] transition-colors hover:border-[#C8CBF2] hover:bg-[#EEF0FF] hover:text-[#5B5CE6] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#5B5CE6] whitespace-nowrap"
                               >
-                                <Pin className="h-3.5 w-3.5" />
-                              </button>
+                                <MapPin className="h-3 w-3 shrink-0" />
+                                <span>Map</span>
+                              </a>
                               <button
                                 type="button"
                                 onClick={() => onToggleSave(provider.id)}
-                                title={isSaved ? 'Remove bookmark' : 'Save to Saved Places'}
+                                title={isSaved ? 'Remove from Saved Places' : 'Save to Saved Places'}
                                 aria-label={
                                   isSaved
                                     ? `Remove ${provider.name} from Saved Places`
                                     : `Save ${provider.name} to Saved Places`
                                 }
-                                className={`flex h-7 w-7 items-center justify-center rounded-lg transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#5B5CE6] ${
+                                className={`inline-flex items-center gap-1 rounded-lg px-2 py-1 text-[11px] font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#5B5CE6] whitespace-nowrap ${
                                   isSaved
                                     ? 'bg-[#5B5CE6] text-white'
-                                    : 'text-[#9DA1B3] hover:bg-[#F0F1F8] hover:text-[#1E2029]'
+                                    : 'bg-white border border-[#E6E8F2] text-[#5C6073] hover:border-[#C8CBF2] hover:text-[#1E2029]'
                                 }`}
                               >
                                 <Bookmark
-                                  className={`h-3.5 w-3.5 ${isSaved ? 'fill-current' : ''}`}
+                                  className={`h-3 w-3 shrink-0 ${isSaved ? 'fill-current' : ''}`}
                                 />
+                                <span>{isSaved ? 'Saved' : 'Save'}</span>
                               </button>
                             </div>
                           </div>

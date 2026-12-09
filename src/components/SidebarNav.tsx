@@ -5,9 +5,11 @@ import {
   Compass,
   HeartPulse,
   Home,
+  Newspaper,
   PhoneCall,
   ShoppingBag,
   TrainFront,
+  Trees,
 } from 'lucide-react';
 import { NavGroupId } from '../data/perthGuideData';
 import { BrandLogo } from './BrandLogo';
@@ -29,9 +31,11 @@ const NAV_ITEMS: Array<{
   { id: 'overview', label: 'Overview', icon: Compass },
   { id: 'essentials-home', label: 'Essentials & Home', icon: Home },
   { id: 'food-retail', label: 'Food & Retail', icon: ShoppingBag },
+  { id: 'parks-recs', label: 'Parks & Recs', icon: Trees },
+  { id: 'perth-news', label: 'Perth News', icon: Newspaper },
   { id: 'transport-auto', label: 'Transport & Auto', icon: TrainFront },
   { id: 'health-pets-gov', label: 'Health, Pets & Gov', icon: HeartPulse },
-  { id: 'checklist', label: 'Setup Checklist', icon: CheckSquare },
+  { id: 'checklist', label: 'MY CHECKLIST', icon: CheckSquare },
   { id: 'saved', label: 'Saved Places', icon: Bookmark },
 ];
 

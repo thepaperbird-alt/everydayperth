@@ -200,7 +200,7 @@ export const SettlementCalendar: React.FC<SettlementCalendarProps> = ({
             onClick={onOpenFullChecklist}
             className="mt-2.5 inline-flex items-center gap-1 text-[12px] font-semibold text-[#5B5CE6] hover:text-[#4A4BD4] transition-colors"
           >
-            <span>Open full Section 18 checklist</span>
+            <span>Open MY CHECKLIST</span>
             <ChevronRight className="h-3.5 w-3.5" />
           </button>
         </div>

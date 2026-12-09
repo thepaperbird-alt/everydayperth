@@ -8,6 +8,7 @@ import {
   Compass,
   Copy,
   Home,
+  MapPin,
   Menu,
   PhoneCall,
   Search,
@@ -19,6 +20,7 @@ import {
   ALL_PROVIDERS,
   CHECKLIST_ITEMS,
   DEFAULT_PINNED_IDS,
+  getGoogleMapsUrl,
   GUIDE_SECTIONS,
   NavGroupId,
   ProviderItem,
@@ -255,8 +257,8 @@ export default function App() {
                   type="text"
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
-                  placeholder="Search 18 sections, apps..."
-                  aria-label="Search all 18 Perth guide sections and providers"
+                  placeholder="Search guides, parks, food..."
+                  aria-label="Search all Perth guide categories and places"
                   className="w-full rounded-2xl bg-[#F6F7FB] pl-4 pr-10 py-2.5 text-[13px] font-medium text-[#1E2029] placeholder:text-[#8A8E9E] transition-all focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#5B5CE6]"
                 />
                 {searchQuery ? (
@@ -485,6 +487,17 @@ export default function App() {
                             </a>
 
                             <div className="flex items-center gap-1 shrink-0">
+                              <a
+                                href={getGoogleMapsUrl(provider)}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                title={`Open ${provider.name} in Google Maps`}
+                                aria-label={`Open ${provider.name} in Google Maps`}
+                                className="flex h-8 w-8 items-center justify-center rounded-xl text-[#8A8E9E] hover:bg-[#EEF0FF] hover:text-[#5B5CE6] transition-colors"
+                              >
+                                <MapPin className="h-3.5 w-3.5" />
+                              </a>
+
                               <button
                                 type="button"
                                 onClick={() => handleCopyOverviewProvider(provider)}
@@ -569,9 +582,7 @@ export default function App() {
                 quickFilter={quickFilter}
                 onResetFilters={handleResetFilters}
                 savedIds={savedIds}
-                pinnedIds={pinnedIds}
                 onToggleSave={toggleSave}
-                onTogglePin={togglePin}
               />
             )}
           </div>
@@ -600,7 +611,7 @@ export default function App() {
           { id: 'overview' as NavGroupId, label: 'Overview', icon: Compass },
           { id: 'essentials-home' as NavGroupId, label: 'Home', icon: Home },
           { id: 'food-retail' as NavGroupId, label: 'Food', icon: ShoppingBag },
-          { id: 'checklist' as NavGroupId, label: 'Checklist', icon: CheckSquare },
+          { id: 'checklist' as NavGroupId, label: 'My Checklist', icon: CheckSquare },
         ].map((tab) => {
           const Icon = tab.icon;
           const isActive = activeNav === tab.id;
