@@ -3,7 +3,6 @@ import {
   ArrowUpRight,
   Bookmark,
   Check,
-  CheckSquare,
   ChevronRight,
   Compass,
   Copy,
@@ -14,6 +13,8 @@ import {
   Search,
   ShoppingBag,
   SlidersHorizontal,
+  TrainFront,
+  Trees,
   X,
 } from 'lucide-react';
 import {
@@ -602,16 +603,17 @@ export default function App() {
         </aside>
       </div>
 
-      {/* Mobile & Tablet Bottom Navigation Bar (4 core tabs + More drawer, <= 64px height) */}
+      {/* Mobile & Tablet Bottom Navigation Bar (Overview, Housing, Food, Transport, Parks + More) */}
       <nav
         aria-label="Mobile navigation"
-        className="fixed bottom-0 left-0 right-0 z-40 flex items-center justify-around border-t border-[#ECEEF6] bg-white/95 px-2 py-1.5 backdrop-blur-md lg:hidden"
+        className="fixed bottom-0 left-0 right-0 z-40 grid grid-cols-6 items-center border-t border-[#ECEEF6] bg-white/95 px-1 py-1.5 backdrop-blur-md lg:hidden"
       >
         {[
           { id: 'overview' as NavGroupId, label: 'Overview', icon: Compass },
-          { id: 'essentials-home' as NavGroupId, label: 'Home', icon: Home },
+          { id: 'essentials-home' as NavGroupId, label: 'Housing', icon: Home },
           { id: 'food-retail' as NavGroupId, label: 'Food', icon: ShoppingBag },
-          { id: 'checklist' as NavGroupId, label: 'My Checklist', icon: CheckSquare },
+          { id: 'transport-auto' as NavGroupId, label: 'Transport', icon: TrainFront },
+          { id: 'parks-recs' as NavGroupId, label: 'Parks', icon: Trees },
         ].map((tab) => {
           const Icon = tab.icon;
           const isActive = activeNav === tab.id;
@@ -620,12 +622,12 @@ export default function App() {
               key={tab.id}
               type="button"
               onClick={() => handleSelectNav(tab.id)}
-              className={`flex min-w-[60px] flex-col items-center justify-center gap-0.5 rounded-xl px-2 py-1.5 text-[11px] font-semibold transition-colors ${
+              className={`flex min-w-0 flex-col items-center justify-center gap-0.5 rounded-xl px-1 py-1.5 text-[10.5px] font-semibold transition-colors ${
                 isActive ? 'text-[#5B5CE6]' : 'text-[#8A8E9E]'
               }`}
             >
-              <Icon className="h-5 w-5" />
-              <span>{tab.label}</span>
+              <Icon className="h-[19px] w-[19px] shrink-0" />
+              <span className="truncate max-w-full">{tab.label}</span>
             </button>
           );
         })}
@@ -633,10 +635,17 @@ export default function App() {
         <button
           type="button"
           onClick={() => setMobileDrawerOpen(true)}
-          className="flex min-w-[60px] flex-col items-center justify-center gap-0.5 rounded-xl px-2 py-1.5 text-[11px] font-semibold text-[#8A8E9E] hover:text-[#5B5CE6]"
+          className={`flex min-w-0 flex-col items-center justify-center gap-0.5 rounded-xl px-1 py-1.5 text-[10.5px] font-semibold transition-colors ${
+            activeNav === 'checklist' ||
+            activeNav === 'perth-news' ||
+            activeNav === 'health-pets-gov' ||
+            activeNav === 'saved'
+              ? 'text-[#5B5CE6]'
+              : 'text-[#8A8E9E] hover:text-[#5B5CE6]'
+          }`}
         >
-          <Menu className="h-5 w-5" />
-          <span>More</span>
+          <Menu className="h-[19px] w-[19px] shrink-0" />
+          <span className="truncate max-w-full">More</span>
         </button>
       </nav>
 
@@ -657,6 +666,8 @@ export default function App() {
         onSelectNav={handleSelectNav}
         onToggleLocalFocus={handleToggleLocalFocus}
         savedCount={savedIds.length}
+        checklistDone={completedChecklistIds.length}
+        checklistTotal={CHECKLIST_ITEMS.length}
         pinnedIds={pinnedIds}
         onOpenPinModal={() => setPinModalOpen(true)}
         onOpenHelplines={() => setHelplinesOpen(true)}

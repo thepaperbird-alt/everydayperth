@@ -29,7 +29,7 @@ const NAV_ITEMS: Array<{
   icon: React.FC<{ className?: string }>;
 }> = [
   { id: 'overview', label: 'Overview', icon: Compass },
-  { id: 'essentials-home', label: 'Essentials & Home', icon: Home },
+  { id: 'essentials-home', label: 'Essentials & Housing', icon: Home },
   { id: 'food-retail', label: 'Food & Retail', icon: ShoppingBag },
   { id: 'parks-recs', label: 'Parks & Recs', icon: Trees },
   { id: 'perth-news', label: 'Perth News', icon: Newspaper },

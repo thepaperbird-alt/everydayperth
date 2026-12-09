@@ -3,6 +3,7 @@ import {
   ArrowUpRight,
   Bookmark,
   Check,
+  CheckSquare,
   Copy,
   HeartPulse,
   Newspaper,
@@ -10,8 +11,6 @@ import {
   Pin,
   Search,
   ShieldAlert,
-  TrainFront,
-  Trees,
   X,
 } from 'lucide-react';
 import {
@@ -302,6 +301,8 @@ interface MobileMoreDrawerProps {
   onSelectNav: (nav: NavGroupId) => void;
   onToggleLocalFocus: () => void;
   savedCount: number;
+  checklistDone: number;
+  checklistTotal: number;
   pinnedIds: string[];
   onOpenPinModal: () => void;
   onOpenHelplines: () => void;
@@ -317,6 +318,8 @@ export const MobileMoreDrawer: React.FC<MobileMoreDrawerProps> = ({
   onSelectNav,
   onToggleLocalFocus,
   savedCount,
+  checklistDone,
+  checklistTotal,
   pinnedIds,
   onOpenPinModal,
   onOpenHelplines,
@@ -350,22 +353,27 @@ export const MobileMoreDrawer: React.FC<MobileMoreDrawerProps> = ({
           </button>
         </div>
 
-        {/* Extra nav categories not on the 4-tab bottom bar */}
+        {/* Extra nav categories inside More drawer */}
         <div className="mt-4 space-y-1.5 pb-5 border-b border-[#F0F1F7]">
           <button
             type="button"
             onClick={() => {
-              onSelectNav('parks-recs');
+              onSelectNav('checklist');
               onClose();
             }}
-            className={`flex w-full items-center gap-3 rounded-2xl px-3.5 py-2.5 text-[13.5px] font-semibold ${
-              activeNav === 'parks-recs'
+            className={`flex w-full items-center justify-between gap-3 rounded-2xl px-3.5 py-2.5 text-[13.5px] font-semibold ${
+              activeNav === 'checklist'
                 ? 'bg-[#5B5CE6] text-white'
                 : 'bg-[#F8F9FD] text-[#1E2029]'
             }`}
           >
-            <Trees className="h-4 w-4" />
-            <span>Parks &amp; Recs</span>
+            <span className="flex items-center gap-3">
+              <CheckSquare className="h-4 w-4" />
+              <span>MY CHECKLIST</span>
+            </span>
+            <span className="text-[12px] font-bold tabular-nums">
+              {checklistDone}/{checklistTotal}
+            </span>
           </button>
 
           <button
@@ -382,22 +390,6 @@ export const MobileMoreDrawer: React.FC<MobileMoreDrawerProps> = ({
           >
             <Newspaper className="h-4 w-4" />
             <span>Perth News</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => {
-              onSelectNav('transport-auto');
-              onClose();
-            }}
-            className={`flex w-full items-center gap-3 rounded-2xl px-3.5 py-2.5 text-[13.5px] font-semibold ${
-              activeNav === 'transport-auto'
-                ? 'bg-[#5B5CE6] text-white'
-                : 'bg-[#F8F9FD] text-[#1E2029]'
-            }`}
-          >
-            <TrainFront className="h-4 w-4" />
-            <span>Transport &amp; Auto</span>
           </button>
 
           <button

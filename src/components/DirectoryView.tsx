@@ -31,7 +31,7 @@ interface DirectoryViewProps {
 
 const GROUP_TITLES: Record<string, { title: string; subtitle: string }> = {
   'essentials-home': {
-    title: 'Essentials & Home',
+    title: 'Essentials & Housing',
     subtitle: 'Banking, mobile & NBN, renting, second-hand goods, repairs, furniture and utilities.',
   },
   'food-retail': {
