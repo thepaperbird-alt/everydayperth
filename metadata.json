@@ -1,0 +1,8 @@
+{
+  "name": "Everyday Perth — Settlement & Daily Living Dashboard",
+  "description": "A responsive, interactive settlement and daily living directory for Perth, Fremantle, and Southern Suburbs covering groceries, renting, utilities, transport, healthcare, pets, and a first-month setup checklist.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}
