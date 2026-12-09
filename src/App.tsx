@@ -32,14 +32,12 @@ import { SidebarNav } from './components/SidebarNav';
 import { SettlementCalendar } from './components/SettlementCalendar';
 import { DirectoryView } from './components/DirectoryView';
 import { ChecklistView } from './components/ChecklistView';
-import { DailyNewsView } from './components/DailyNewsView';
 import { RightUtilitySidebar } from './components/RightUtilitySidebar';
 import {
   HelplinesModal,
   MobileMoreDrawer,
   PinShortcutsModal,
 } from './components/Modals';
-import { usePerthNews } from './hooks/usePerthNews';
 
 const STORAGE_KEYS = {
   SAVED: 'everyday_perth_saved_v1',
@@ -57,13 +55,6 @@ function loadStoredArray(key: string, fallback: string[]): string[] {
     return fallback;
   }
 }
-
-const QUICK_FILTERS: Array<{ id: QuickFilterId; label: string }> = [
-  { id: 'all', label: 'All' },
-  { id: 'fremantle', label: 'Fremantle Focus' },
-  { id: 'maps', label: 'Maps Search' },
-  { id: 'gov', label: 'Gov & Official' },
-];
 
 const SPOTLIGHT_TABS: Array<{ id: SpotlightTabId; label: string }> = [
   { id: 'quick-launch', label: 'Quick Launch' },
@@ -93,14 +84,6 @@ export default function App() {
   const [mobileDrawerOpen, setMobileDrawerOpen] = useState(false);
   const [copiedId, setCopiedId] = useState<string | null>(null);
   const [failedImages, setFailedImages] = useState<Record<string, boolean>>({});
-  const {
-    articles: newsArticles,
-    updatedAt: newsUpdatedAt,
-    loading: newsLoading,
-    refreshing: newsRefreshing,
-    error: newsError,
-    refresh: refreshNews,
-  } = usePerthNews();
 
   useEffect(() => {
     try {
@@ -161,14 +144,6 @@ export default function App() {
     setActiveSectionNumber(sectionNumber ?? null);
   };
 
-  const handleQuickFilterClick = (filter: QuickFilterId) => {
-    setQuickFilter(filter);
-    if (filter !== 'all' && activeNav === 'overview') {
-      setActiveNav('all-directories');
-      setActiveSectionNumber(null);
-    }
-  };
-
   const handleToggleLocalFocus = () => {
     setQuickFilter((prev) => {
       const next = prev === 'fremantle' ? 'all' : 'fremantle';
@@ -220,7 +195,6 @@ export default function App() {
   const isSearching = searchQuery.trim().length > 0;
   const showOverview = activeNav === 'overview' && !isSearching;
   const showChecklist = activeNav === 'checklist' && !isSearching;
-  const showDailyNews = activeNav === 'daily-news';
 
   return (
     <div className="min-h-screen w-full px-0 py-0 sm:px-3 sm:py-4 lg:px-6 lg:py-6 flex justify-center items-start">
@@ -251,7 +225,7 @@ export default function App() {
           </div>
         </header>
 
-        {/* Left Desktop Sidebar (252px) */}
+        {/* Left Desktop Sidebar (228px) */}
         <SidebarNav
           activeNav={activeNav}
           onSelectNav={handleSelectNav}
@@ -259,10 +233,6 @@ export default function App() {
           checklistDone={completedChecklistIds.length}
           checklistTotal={CHECKLIST_ITEMS.length}
           onOpenHelplines={() => setHelplinesOpen(true)}
-          newsArticles={newsArticles}
-          newsLoading={newsLoading}
-          newsRefreshing={newsRefreshing}
-          onRefreshNews={refreshNews}
         />
 
         {/* Center Scrollable Main Workspace */}
@@ -336,49 +306,8 @@ export default function App() {
             </div>
           </div>
 
-          {/* Quick-Filter Bar (All, Fremantle Focus, Maps Search, Gov & Official) */}
-          <div className="mt-4 flex flex-wrap items-center justify-between gap-2 pb-5 border-b border-[#F2F3F9]">
-            <div
-              role="group"
-              aria-label="Quick directory filters"
-              className="flex flex-wrap items-center gap-1.5"
-            >
-              {QUICK_FILTERS.map((f) => {
-                const active = quickFilter === f.id;
-                return (
-                  <button
-                    key={f.id}
-                    type="button"
-                    onClick={() => handleQuickFilterClick(f.id)}
-                    className={`rounded-xl px-3 py-1.5 text-[12px] font-semibold transition-all duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#5B5CE6] whitespace-nowrap ${
-                      active
-                        ? 'bg-[#5B5CE6] text-white shadow-xs'
-                        : 'bg-[#F6F7FB] text-[#5D6175] hover:bg-[#EEF0FF] hover:text-[#1E2029]'
-                    }`}
-                  >
-                    {f.label}
-                  </button>
-                );
-              })}
-            </div>
-
-            {!showOverview && (
-              <button
-                type="button"
-                onClick={() => {
-                  setSearchQuery('');
-                  setQuickFilter('all');
-                  handleSelectNav('overview');
-                }}
-                className="text-[12px] font-semibold text-[#5B5CE6] hover:text-[#4A4BD4] whitespace-nowrap"
-              >
-                Back to Overview
-              </button>
-            )}
-          </div>
-
           {/* MAIN WORKSPACE CONTENT */}
-          <div className="mt-6">
+          <div className="mt-7">
             {showOverview ? (
               <div className="space-y-8">
                 {/* FEATURED SPOTLIGHT CARDS (3-Card Visual Row matching Tourvisto "Hotels") */}
@@ -611,42 +540,8 @@ export default function App() {
                   </section>
                 </div>
 
-                {/* Mobile & Tablet Inline Daily News + Right-Utility Widgets (< lg) */}
-                <div className="space-y-6 pt-4 border-t border-[#F0F1F7] lg:hidden">
-                  <div className="rounded-2xl bg-[#F7F8FD] border border-[#ECEEF7] p-4">
-                    <div className="flex items-center justify-between gap-2 mb-3">
-                      <h2 className="text-[15px] font-bold text-[#1E2029]">
-                        Daily Perth &amp; Fremantle News
-                      </h2>
-                      <button
-                        type="button"
-                        onClick={() => handleSelectNav('daily-news')}
-                        className="inline-flex items-center gap-0.5 text-[12px] font-semibold text-[#5B5CE6]"
-                      >
-                        <span>See all</span>
-                        <ChevronRight className="h-3.5 w-3.5" />
-                      </button>
-                    </div>
-                    <div className="space-y-2">
-                      {newsArticles.slice(0, 3).map((item) => (
-                        <a
-                          key={item.id}
-                          href={item.link}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="block rounded-xl bg-white border border-[#EFF1F8] p-3"
-                        >
-                          <div className="text-[10.5px] font-semibold text-[#5B5CE6]">
-                            {item.topicLabel} · {item.source}
-                          </div>
-                          <div className="mt-0.5 text-[13px] font-bold text-[#1E2029] leading-snug">
-                            {item.title}
-                          </div>
-                        </a>
-                      ))}
-                    </div>
-                  </div>
-
+                {/* Mobile & Tablet Inline Right-Utility Widgets (< lg) */}
+                <div className="pt-4 border-t border-[#F0F1F7] lg:hidden">
                   <RightUtilitySidebar
                     activeNav={activeNav}
                     activeSectionNumber={activeSectionNumber}
@@ -658,16 +553,6 @@ export default function App() {
                   />
                 </div>
               </div>
-            ) : showDailyNews ? (
-              <DailyNewsView
-                articles={newsArticles}
-                loading={newsLoading}
-                refreshing={newsRefreshing}
-                error={newsError}
-                updatedAt={newsUpdatedAt}
-                onRefresh={refreshNews}
-                searchQuery={searchQuery}
-              />
             ) : showChecklist ? (
               <ChecklistView
                 completedIds={completedChecklistIds}

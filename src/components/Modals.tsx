@@ -5,7 +5,6 @@ import {
   Check,
   Copy,
   HeartPulse,
-  Newspaper,
   PhoneCall,
   Pin,
   Search,
@@ -351,22 +350,6 @@ export const MobileMoreDrawer: React.FC<MobileMoreDrawerProps> = ({
 
         {/* Extra nav categories not on the 4-tab bottom bar */}
         <div className="mt-4 space-y-1.5 pb-5 border-b border-[#F0F1F7]">
-          <button
-            type="button"
-            onClick={() => {
-              onSelectNav('daily-news');
-              onClose();
-            }}
-            className={`flex w-full items-center gap-3 rounded-2xl px-3.5 py-2.5 text-[13.5px] font-semibold ${
-              activeNav === 'daily-news'
-                ? 'bg-[#5B5CE6] text-white'
-                : 'bg-[#F8F9FD] text-[#1E2029]'
-            }`}
-          >
-            <Newspaper className="h-4 w-4" />
-            <span>Daily Perth &amp; Freo News</span>
-          </button>
-
           <button
             type="button"
             onClick={() => {

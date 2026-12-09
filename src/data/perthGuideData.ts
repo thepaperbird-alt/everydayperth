@@ -1,6 +1,5 @@
 export type NavGroupId =
   | 'overview'
-  | 'daily-news'
   | 'essentials-home'
   | 'food-retail'
   | 'transport-auto'
