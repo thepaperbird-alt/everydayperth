@@ -5,6 +5,7 @@ import {
   Compass,
   Globe,
   Home,
+  Map,
   MapPin,
   Menu,
   PhoneCall,
@@ -29,6 +30,7 @@ import {
 import { BrandLogo } from './components/BrandLogo';
 import { SidebarNav } from './components/SidebarNav';
 import { DirectoryView } from './components/DirectoryView';
+import { PerthMapperView } from './components/PerthMapperView';
 import { RightUtilitySidebar } from './components/RightUtilitySidebar';
 import { HelplinesModal, MobileMoreDrawer } from './components/Modals';
 
@@ -121,6 +123,19 @@ export default function App() {
           <div className="flex items-center gap-2 shrink-0">
             <button
               type="button"
+              onClick={() => handleSelectNav('perth-mapper')}
+              aria-label="Open Perth Mapper"
+              className={`inline-flex h-8.5 items-center gap-1 rounded-xl px-2.5 text-[11.5px] font-semibold whitespace-nowrap transition-colors ${
+                activeNav === 'perth-mapper'
+                  ? 'bg-[#5B5CE6] text-white'
+                  : 'bg-[#EEF0FF] text-[#5B5CE6]'
+              }`}
+            >
+              <Map className="h-3.5 w-3.5" />
+              <span>Map</span>
+            </button>
+            <button
+              type="button"
               onClick={() => setHelplinesOpen(true)}
               aria-label="Open Emergency and Helplines"
               className="inline-flex h-8.5 items-center gap-1.5 rounded-xl bg-red-50 px-2.5 text-[12px] font-bold text-red-600 whitespace-nowrap"
@@ -153,7 +168,7 @@ export default function App() {
         >
           {/* Compact Top Greeting Header & Global Search */}
           <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between">
-            <h1 className="text-[20px] sm:text-[23px] font-extrabold tracking-tight text-[#1E2029] leading-tight">
+            <h1 className="text-[16px] sm:text-[18px] font-bold tracking-tight text-[#1E2029] leading-tight">
               Hi Newbie, Welcome to Perth
             </h1>
 
@@ -399,6 +414,8 @@ export default function App() {
                   />
                 </div>
               </div>
+            ) : activeNav === 'perth-mapper' && !isSearching ? (
+              <PerthMapperView />
             ) : (
               <DirectoryView
                 activeNav={activeNav}
@@ -457,7 +474,9 @@ export default function App() {
           type="button"
           onClick={() => setMobileDrawerOpen(true)}
           className={`flex min-w-0 flex-col items-center justify-center gap-0.5 rounded-xl px-1 py-1.5 text-[10.5px] font-semibold transition-colors ${
-            activeNav === 'perth-news' || activeNav === 'health-pets-gov'
+            activeNav === 'perth-mapper' ||
+            activeNav === 'perth-news' ||
+            activeNav === 'health-pets-gov'
               ? 'text-[#5B5CE6]'
               : 'text-[#8A8E9E] hover:text-[#5B5CE6]'
           }`}

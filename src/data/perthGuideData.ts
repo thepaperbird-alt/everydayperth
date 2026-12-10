@@ -1,5 +1,6 @@
 export type NavGroupId =
   | 'overview'
+  | 'perth-mapper'
   | 'essentials-home'
   | 'food-retail'
   | 'parks-recs'
@@ -16,7 +17,7 @@ export interface ProviderItem {
   id: string;
   sectionNumber: string;
   sectionTitle: string;
-  group: Exclude<NavGroupId, 'overview' | 'all-directories'>;
+  group: Exclude<NavGroupId, 'overview' | 'perth-mapper' | 'all-directories'>;
   name: string;
   displayLink: string;
   url: string;
@@ -34,7 +35,7 @@ export interface GuideSection {
   title: string;
   shortTitle: string;
   subtitle: string;
-  group: Exclude<NavGroupId, 'overview' | 'all-directories'>;
+  group: Exclude<NavGroupId, 'overview' | 'perth-mapper' | 'all-directories'>;
   fieldNote?: string;
   fieldNoteTitle?: string;
   image: string;

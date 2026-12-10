@@ -3,6 +3,7 @@ import {
   Compass,
   HeartPulse,
   Home,
+  Map,
   Newspaper,
   PhoneCall,
   ShoppingBag,
@@ -24,6 +25,7 @@ const NAV_ITEMS: Array<{
   icon: React.FC<{ className?: string }>;
 }> = [
   { id: 'overview', label: 'Overview', icon: Compass },
+  { id: 'perth-mapper', label: 'Perth Mapper', icon: Map },
   { id: 'essentials-home', label: 'Essentials & Housing', icon: Home },
   { id: 'food-retail', label: 'Food & Retail', icon: ShoppingBag },
   { id: 'parks-recs', label: 'Parks & Recs', icon: Trees },

@@ -4,6 +4,7 @@ import {
   Check,
   Copy,
   HeartPulse,
+  Map,
   Newspaper,
   PhoneCall,
   ShieldAlert,
@@ -212,6 +213,22 @@ export const MobileMoreDrawer: React.FC<MobileMoreDrawerProps> = ({
 
         {/* Extra nav categories inside More drawer */}
         <div className="mt-4 space-y-1.5 pb-5 border-b border-[#F0F1F7]">
+          <button
+            type="button"
+            onClick={() => {
+              onSelectNav('perth-mapper');
+              onClose();
+            }}
+            className={`flex w-full items-center gap-3 rounded-2xl px-3.5 py-2.5 text-[13.5px] font-semibold ${
+              activeNav === 'perth-mapper'
+                ? 'bg-[#5B5CE6] text-white'
+                : 'bg-[#F8F9FD] text-[#1E2029]'
+            }`}
+          >
+            <Map className="h-4 w-4" />
+            <span>Perth Mapper</span>
+          </button>
+
           <button
             type="button"
             onClick={() => {
