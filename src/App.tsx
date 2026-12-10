@@ -440,6 +440,7 @@ export default function App() {
           onClick={() => setMobileDrawerOpen(true)}
           className={`flex min-w-0 flex-col items-center justify-center gap-0.5 rounded-xl px-1 py-1.5 text-[10.5px] font-semibold transition-colors ${
             activeNav === 'perth-mapper' ||
+            activeNav === 'utilities' ||
             activeNav === 'perth-news' ||
             activeNav === 'health-pets-gov'
               ? 'text-[#5B5CE6]'

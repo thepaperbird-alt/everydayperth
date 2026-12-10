@@ -46,6 +46,10 @@ const GROUP_TITLES: Record<string, { title: string; subtitle: string }> = {
     title: 'Transport & Auto',
     subtitle: 'Transperth trains/buses/ferries, Metro Map, SmartRider, FuelWatch, used cars, PPSR and servicing.',
   },
+  utilities: {
+    title: 'Utilities',
+    subtitle: 'Print shops, photocopying, photo studios, internet cafes, electronic stores & mobile outlets in Fremantle & nearby areas.',
+  },
   'health-pets-gov': {
     title: 'Health, Pets & Gov',
     subtitle: 'Healthcare, pharmacies, Labrador & pet care, government accounts and community.',

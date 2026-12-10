@@ -108,6 +108,7 @@ export const RightUtilitySidebar: React.FC<RightUtilitySidebarProps> = ({
       activeNav === 'parks-recs' ||
       activeNav === 'perth-news' ||
       activeNav === 'transport-auto' ||
+      activeNav === 'utilities' ||
       activeNav === 'health-pets-gov'
     ) {
       return sectionsWithNotes.filter((s) => s.group === activeNav).slice(0, 3);

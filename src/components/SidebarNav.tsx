@@ -6,6 +6,7 @@ import {
   Map,
   Newspaper,
   PhoneCall,
+  Plug,
   ShoppingBag,
   TrainFront,
   Trees,
@@ -31,6 +32,7 @@ const NAV_ITEMS: Array<{
   { id: 'parks-recs', label: 'Parks & Recs', icon: Trees },
   { id: 'perth-news', label: 'Perth News', icon: Newspaper },
   { id: 'transport-auto', label: 'Transport & Auto', icon: TrainFront },
+  { id: 'utilities', label: 'Utilities', icon: Plug },
   { id: 'health-pets-gov', label: 'Health, Pets & Gov', icon: HeartPulse },
 ];
 

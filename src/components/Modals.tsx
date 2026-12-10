@@ -7,6 +7,7 @@ import {
   Map,
   Newspaper,
   PhoneCall,
+  Plug,
   ShieldAlert,
   X,
 } from 'lucide-react';
@@ -227,6 +228,22 @@ export const MobileMoreDrawer: React.FC<MobileMoreDrawerProps> = ({
           >
             <Map className="h-4 w-4" />
             <span>Perth Mapper</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => {
+              onSelectNav('utilities');
+              onClose();
+            }}
+            className={`flex w-full items-center gap-3 rounded-2xl px-3.5 py-2.5 text-[13.5px] font-semibold ${
+              activeNav === 'utilities'
+                ? 'bg-[#5B5CE6] text-white'
+                : 'bg-[#F8F9FD] text-[#1E2029]'
+            }`}
+          >
+            <Plug className="h-4 w-4" />
+            <span>Utilities</span>
           </button>
 
           <button
