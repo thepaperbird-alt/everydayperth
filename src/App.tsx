@@ -427,6 +427,10 @@ export default function App() {
               />
             )}
           </div>
+
+          <footer className="mt-8 border-t border-[#F0F1F7] pt-4 text-center text-[11.5px] font-medium text-[#8A8E9E]">
+            © 2026 Mahesh Ravi. All rights reserved.
+          </footer>
         </main>
 
         {/* Right Desktop Utility Sidebar (300px) */}

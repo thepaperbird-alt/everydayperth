@@ -14,6 +14,7 @@ import {
   NavGroupId,
   QuickFilterId,
 } from '../data/perthGuideData';
+import { PerthMetroMapCard } from './PerthMetroMapCard';
 
 interface DirectoryViewProps {
   activeNav: NavGroupId;
@@ -43,7 +44,7 @@ const GROUP_TITLES: Record<string, { title: string; subtitle: string }> = {
   },
   'transport-auto': {
     title: 'Transport & Auto',
-    subtitle: 'Transperth trains/buses/ferries, SmartRider, FuelWatch, used cars, PPSR and servicing.',
+    subtitle: 'Transperth trains/buses/ferries, Metro Map, SmartRider, FuelWatch, used cars, PPSR and servicing.',
   },
   'health-pets-gov': {
     title: 'Health, Pets & Gov',
@@ -217,6 +218,9 @@ export const DirectoryView: React.FC<DirectoryViewProps> = ({
                   {section.providers.length === 1 ? 'item' : 'items'}
                 </span>
               </div>
+
+              {/* Embedded interactive Perth Train Network Map for the Metro Map subsection */}
+              {section.hasMetroMap && <PerthMetroMapCard />}
 
               {/* Clean provider thumbnails with Website & Maps */}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">

@@ -38,6 +38,7 @@ export interface GuideSection {
   group: Exclude<NavGroupId, 'overview' | 'perth-mapper' | 'all-directories'>;
   fieldNote?: string;
   fieldNoteTitle?: string;
+  hasMetroMap?: boolean;
   image: string;
   providers: ProviderItem[];
 }
@@ -1721,6 +1722,48 @@ export const GUIDE_SECTIONS: GuideSection[] = [
         isGovOfficial: true,
         accentColor: '#4F46E5',
         shortCode: 'CF',
+      },
+    ],
+  },
+  {
+    number: 'metro-map',
+    title: 'Metro Map',
+    shortTitle: 'Metro Map',
+    subtitle: 'Perth Transperth train network map & line reference for Fremantle, CBD, Airport & outer suburbs.',
+    group: 'transport-auto',
+    hasMetroMap: true,
+    fieldNoteTitle: 'Perth Train Line Tip',
+    fieldNote:
+      'From Fremantle Station, the blue Fremantle Line runs directly to Cottesloe, Claremont, Subiaco and Perth CBD (~30 mins). Connect at Perth or Bayswater for the Airport Line, or Perth Underground for Mandurah & Yanchep lines.',
+    image: PERTH_IMAGES.transit,
+    providers: [
+      {
+        id: 'transperth-network-maps',
+        sectionNumber: 'metro-map',
+        sectionTitle: 'Metro Map',
+        group: 'transport-auto',
+        name: 'Transperth Official Network Maps',
+        displayLink: 'transperth.wa.gov.au/Timetables/Network-Maps',
+        url: 'https://www.transperth.wa.gov.au/Timetables/Network-Maps',
+        description: 'Official downloadable Transperth rail, bus and ferry network PDF maps.',
+        fremantleFocus: true,
+        isGovOfficial: true,
+        accentColor: '#16A34A',
+        shortCode: 'NM',
+      },
+      {
+        id: 'transperth-journey-planner',
+        sectionNumber: 'metro-map',
+        sectionTitle: 'Metro Map',
+        group: 'transport-auto',
+        name: 'Transperth Live Journey Planner',
+        displayLink: 'transperth.wa.gov.au/Journey-Planner',
+        url: 'https://www.transperth.wa.gov.au/Journey-Planner',
+        description: 'Live train times, platform numbers, service disruptions and SmartRider fare calculator.',
+        fremantleFocus: true,
+        isGovOfficial: true,
+        accentColor: '#2563EB',
+        shortCode: 'JP',
       },
     ],
   },
