@@ -1,11 +1,9 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useMemo, useRef, useState } from 'react';
 import {
   ArrowUpRight,
-  Bookmark,
-  Check,
   ChevronRight,
   Compass,
-  Copy,
+  Globe,
   Home,
   MapPin,
   Menu,
@@ -19,8 +17,6 @@ import {
 } from 'lucide-react';
 import {
   ALL_PROVIDERS,
-  CHECKLIST_ITEMS,
-  DEFAULT_PINNED_IDS,
   getGoogleMapsUrl,
   GUIDE_SECTIONS,
   NavGroupId,
@@ -32,32 +28,9 @@ import {
 } from './data/perthGuideData';
 import { BrandLogo } from './components/BrandLogo';
 import { SidebarNav } from './components/SidebarNav';
-import { SettlementCalendar } from './components/SettlementCalendar';
 import { DirectoryView } from './components/DirectoryView';
-import { ChecklistView } from './components/ChecklistView';
 import { RightUtilitySidebar } from './components/RightUtilitySidebar';
-import {
-  HelplinesModal,
-  MobileMoreDrawer,
-  PinShortcutsModal,
-} from './components/Modals';
-
-const STORAGE_KEYS = {
-  SAVED: 'everyday_perth_saved_v1',
-  PINNED: 'everyday_perth_pinned_v1',
-  CHECKLIST: 'everyday_perth_checklist_v1',
-};
-
-function loadStoredArray(key: string, fallback: string[]): string[] {
-  try {
-    const raw = window.localStorage.getItem(key);
-    if (!raw) return fallback;
-    const parsed = JSON.parse(raw);
-    return Array.isArray(parsed) ? parsed.filter((x) => typeof x === 'string') : fallback;
-  } catch {
-    return fallback;
-  }
-}
+import { HelplinesModal, MobileMoreDrawer } from './components/Modals';
 
 const SPOTLIGHT_TABS: Array<{ id: SpotlightTabId; label: string }> = [
   { id: 'quick-launch', label: 'Quick Launch' },
@@ -72,65 +45,16 @@ export default function App() {
   const [quickFilter, setQuickFilter] = useState<QuickFilterId>('all');
   const [spotlightTab, setSpotlightTab] = useState<SpotlightTabId>('quick-launch');
 
-  const [savedIds, setSavedIds] = useState<string[]>(() =>
-    loadStoredArray(STORAGE_KEYS.SAVED, ['reiwa', 'transperth', 'indian-grocery-search'])
-  );
-  const [pinnedIds, setPinnedIds] = useState<string[]>(() =>
-    loadStoredArray(STORAGE_KEYS.PINNED, DEFAULT_PINNED_IDS)
-  );
-  const [completedChecklistIds, setCompletedChecklistIds] = useState<string[]>(() =>
-    loadStoredArray(STORAGE_KEYS.CHECKLIST, [])
-  );
-
   const [helplinesOpen, setHelplinesOpen] = useState(false);
-  const [pinModalOpen, setPinModalOpen] = useState(false);
   const [mobileDrawerOpen, setMobileDrawerOpen] = useState(false);
-  const [copiedId, setCopiedId] = useState<string | null>(null);
   const [failedImages, setFailedImages] = useState<Record<string, boolean>>({});
+  const mainScrollRef = useRef<HTMLElement | null>(null);
 
-  useEffect(() => {
-    try {
-      window.localStorage.setItem(STORAGE_KEYS.SAVED, JSON.stringify(savedIds));
-    } catch {
-      // ignore storage quota issues
+  const scrollWorkspaceToTop = () => {
+    if (mainScrollRef.current) {
+      mainScrollRef.current.scrollTo({ top: 0 });
     }
-  }, [savedIds]);
-
-  useEffect(() => {
-    try {
-      window.localStorage.setItem(STORAGE_KEYS.PINNED, JSON.stringify(pinnedIds));
-    } catch {
-      // ignore storage quota issues
-    }
-  }, [pinnedIds]);
-
-  useEffect(() => {
-    try {
-      window.localStorage.setItem(
-        STORAGE_KEYS.CHECKLIST,
-        JSON.stringify(completedChecklistIds)
-      );
-    } catch {
-      // ignore storage quota issues
-    }
-  }, [completedChecklistIds]);
-
-  const toggleSave = (id: string) => {
-    setSavedIds((prev) =>
-      prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id]
-    );
-  };
-
-  const togglePin = (id: string) => {
-    setPinnedIds((prev) =>
-      prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id]
-    );
-  };
-
-  const toggleChecklistTask = (id: string) => {
-    setCompletedChecklistIds((prev) =>
-      prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id]
-    );
+    window.scrollTo({ top: 0 });
   };
 
   const handleSelectNav = (nav: NavGroupId) => {
@@ -139,12 +63,14 @@ export default function App() {
     if (nav === 'overview') {
       setSearchQuery('');
     }
+    scrollWorkspaceToTop();
   };
 
   const handleJumpToSection = (group: NavGroupId, sectionNumber?: string) => {
     setSearchQuery('');
     setActiveNav(group);
     setActiveSectionNumber(sectionNumber ?? null);
+    scrollWorkspaceToTop();
   };
 
   const handleToggleLocalFocus = () => {
@@ -162,20 +88,6 @@ export default function App() {
     setSearchQuery('');
     setQuickFilter('all');
     setActiveSectionNumber(null);
-    if (activeNav === 'saved') {
-      setActiveNav('all-directories');
-    }
-  };
-
-  const handleCopyOverviewProvider = (provider: ProviderItem) => {
-    const value = provider.phone ? provider.phone : provider.url;
-    if (navigator.clipboard && navigator.clipboard.writeText) {
-      navigator.clipboard.writeText(value).catch(() => {});
-    }
-    setCopiedId(provider.id);
-    window.setTimeout(() => {
-      setCopiedId((prev) => (prev === provider.id ? null : prev));
-    }, 1500);
   };
 
   const visibleSpotlights = useMemo(
@@ -197,14 +109,13 @@ export default function App() {
 
   const isSearching = searchQuery.trim().length > 0;
   const showOverview = activeNav === 'overview' && !isSearching;
-  const showChecklist = activeNav === 'checklist' && !isSearching;
 
   return (
     <div className="min-h-screen w-full px-0 py-0 sm:px-3 sm:py-4 lg:px-6 lg:py-6 flex justify-center items-start">
       {/* Main white rounded dashboard container framed by the soft periwinkle canvas */}
       <div className="flex w-full max-w-[1440px] min-h-screen sm:min-h-[calc(100vh-2rem)] lg:min-h-[calc(100vh-3rem)] flex-col lg:flex-row overflow-hidden bg-white sm:rounded-[28px] lg:rounded-[32px] shadow-[0_26px_64px_-20px_rgba(68,70,148,0.24)]">
         {/* Mobile & Tablet Top Bar (< lg) */}
-        <header className="flex items-center justify-between gap-3 border-b border-[#F0F1F7] bg-white px-4 py-3 lg:hidden sticky top-0 z-30">
+        <header className="flex items-center justify-between gap-3 border-b border-[#F0F1F7] bg-white px-4 py-2.5 lg:hidden sticky top-0 z-30">
           <BrandLogo compact onClick={() => handleSelectNav('overview')} />
 
           <div className="flex items-center gap-2 shrink-0">
@@ -212,7 +123,7 @@ export default function App() {
               type="button"
               onClick={() => setHelplinesOpen(true)}
               aria-label="Open Emergency and Helplines"
-              className="inline-flex h-9 items-center gap-1.5 rounded-xl bg-red-50 px-3 text-[12px] font-bold text-red-600 whitespace-nowrap"
+              className="inline-flex h-8.5 items-center gap-1.5 rounded-xl bg-red-50 px-2.5 text-[12px] font-bold text-red-600 whitespace-nowrap"
             >
               <PhoneCall className="h-3.5 w-3.5" />
               <span>000</span>
@@ -221,7 +132,7 @@ export default function App() {
               type="button"
               onClick={() => setMobileDrawerOpen(true)}
               aria-label="Open Quick Tools and More Menu"
-              className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#F6F7FB] text-[#1E2029]"
+              className="flex h-8.5 w-8.5 items-center justify-center rounded-xl bg-[#F6F7FB] text-[#1E2029]"
             >
               <SlidersHorizontal className="h-4 w-4" />
             </button>
@@ -232,27 +143,21 @@ export default function App() {
         <SidebarNav
           activeNav={activeNav}
           onSelectNav={handleSelectNav}
-          savedCount={savedIds.length}
-          checklistDone={completedChecklistIds.length}
-          checklistTotal={CHECKLIST_ITEMS.length}
           onOpenHelplines={() => setHelplinesOpen(true)}
         />
 
         {/* Center Scrollable Main Workspace */}
-        <main className="flex-1 min-w-0 px-4 py-5 sm:px-6 lg:px-8 lg:py-7 pb-24 lg:pb-8 overflow-y-auto thin-scrollbar">
-          {/* Top Greeting Header & Instant Global Search */}
-          <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-            <div className="min-w-0">
-              <h1 className="text-[24px] sm:text-[28px] font-extrabold tracking-tight text-[#1E2029] leading-tight">
-                Hi Neetu, Welcome to Perth
-              </h1>
-              <p className="mt-0.5 text-[13px] font-medium text-[#8A8E9E]">
-                Fremantle, Perth Metro &amp; Southern Suburbs Daily Guide
-              </p>
-            </div>
+        <main
+          ref={mainScrollRef}
+          className="flex-1 min-w-0 px-4 py-3.5 sm:px-6 lg:px-7 lg:py-5 pb-20 lg:pb-6 overflow-y-auto thin-scrollbar"
+        >
+          {/* Compact Top Greeting Header & Global Search */}
+          <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between">
+            <h1 className="text-[20px] sm:text-[23px] font-extrabold tracking-tight text-[#1E2029] leading-tight">
+              Hi Newbie, Welcome to Perth
+            </h1>
 
-            {/* Search pill input + compact Saved & Helpline icon actions matching Tourvisto */}
-            <div className="flex items-center gap-2.5 w-full sm:w-auto">
+            <div className="flex items-center gap-2 w-full sm:w-auto">
               <div className="relative flex-1 sm:w-[235px] md:w-[265px]">
                 <input
                   type="text"
@@ -260,7 +165,7 @@ export default function App() {
                   onChange={(e) => setSearchQuery(e.target.value)}
                   placeholder="Search guides, parks, food..."
                   aria-label="Search all Perth guide categories and places"
-                  className="w-full rounded-2xl bg-[#F6F7FB] pl-4 pr-10 py-2.5 text-[13px] font-medium text-[#1E2029] placeholder:text-[#8A8E9E] transition-all focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#5B5CE6]"
+                  className="w-full rounded-2xl bg-[#F6F7FB] pl-4 pr-10 py-2 text-[13px] font-medium text-[#1E2029] placeholder:text-[#8A8E9E] transition-all focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#5B5CE6]"
                 />
                 {searchQuery ? (
                   <button
@@ -278,31 +183,10 @@ export default function App() {
 
               <button
                 type="button"
-                onClick={() => handleSelectNav('saved')}
-                title={`Saved Places (${savedIds.length})`}
-                aria-label={`Open Saved Places (${savedIds.length} saved)`}
-                className={`relative hidden sm:flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#5B5CE6] ${
-                  activeNav === 'saved'
-                    ? 'bg-[#5B5CE6] text-white'
-                    : 'bg-[#F6F7FB] text-[#5B5CE6] hover:bg-[#EEF0FF]'
-                }`}
-              >
-                <Bookmark
-                  className={`h-4 w-4 ${activeNav === 'saved' ? 'fill-current' : ''}`}
-                />
-                {savedIds.length > 0 && (
-                  <span className="absolute -right-1 -top-1 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-[#1E2029] px-1 text-[10px] font-bold text-white tabular-nums">
-                    {savedIds.length}
-                  </span>
-                )}
-              </button>
-
-              <button
-                type="button"
                 onClick={() => setHelplinesOpen(true)}
                 title="Emergency & Helplines"
                 aria-label="Open Emergency and Helplines"
-                className="hidden sm:flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-[#F6F7FB] text-[#5B5CE6] transition-colors hover:bg-[#EEF0FF] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#5B5CE6]"
+                className="hidden sm:flex h-9.5 w-9.5 shrink-0 items-center justify-center rounded-2xl bg-[#F6F7FB] text-[#5B5CE6] transition-colors hover:bg-[#EEF0FF] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#5B5CE6]"
               >
                 <PhoneCall className="h-4 w-4" />
               </button>
@@ -310,18 +194,17 @@ export default function App() {
           </div>
 
           {/* MAIN WORKSPACE CONTENT */}
-          <div className="mt-7">
+          <div className="mt-4">
             {showOverview ? (
-              <div className="space-y-8">
-                {/* FEATURED SPOTLIGHT CARDS (3-Card Visual Row matching Tourvisto "Hotels") */}
+              <div className="space-y-6">
+                {/* FEATURED GUIDES */}
                 <section>
-                  <div className="flex flex-wrap items-baseline justify-between gap-3">
+                  <div className="flex flex-wrap items-baseline justify-between gap-2">
                     <div>
-                      <h2 className="text-[17px] font-bold tracking-tight text-[#1E2029]">
+                      <h2 className="text-[15px] font-bold tracking-tight text-[#1E2029]">
                         Featured Guides
                       </h2>
-                      {/* Filter tabs matching "Most Popular | Best Price | Near Me" */}
-                      <div className="mt-2.5 flex items-center gap-6">
+                      <div className="mt-1.5 flex items-center gap-5">
                         {SPOTLIGHT_TABS.map((tab) => {
                           const isActive = spotlightTab === tab.id;
                           return (
@@ -329,7 +212,7 @@ export default function App() {
                               key={tab.id}
                               type="button"
                               onClick={() => setSpotlightTab(tab.id)}
-                              className={`relative pb-2 text-[13px] font-semibold transition-colors whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#5B5CE6] rounded-xs ${
+                              className={`relative pb-1.5 text-[12.5px] font-semibold transition-colors whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#5B5CE6] rounded-xs ${
                                 isActive
                                   ? 'text-[#1E2029]'
                                   : 'text-[#8A8E9E] hover:text-[#4D5166]'
@@ -350,16 +233,17 @@ export default function App() {
                       onClick={() => {
                         setActiveNav('all-directories');
                         setActiveSectionNumber(null);
+                        scrollWorkspaceToTop();
                       }}
-                      className="inline-flex items-center gap-0.5 text-[12.5px] font-semibold text-[#8A8E9E] hover:text-[#5B5CE6] transition-colors whitespace-nowrap"
+                      className="inline-flex items-center gap-0.5 text-[12px] font-semibold text-[#8A8E9E] hover:text-[#5B5CE6] transition-colors whitespace-nowrap"
                     >
                       <span>See all</span>
-                      <ChevronRight className="h-4 w-4" />
+                      <ChevronRight className="h-3.5 w-3.5" />
                     </button>
                   </div>
 
                   {/* 3 Visual Cards Row */}
-                  <div className="mt-4 grid grid-cols-1 sm:grid-cols-3 gap-4">
+                  <div className="mt-3 grid grid-cols-1 sm:grid-cols-3 gap-3.5">
                     {visibleSpotlights.map((card) => {
                       const imgFailed = failedImages[card.id];
                       return (
@@ -369,7 +253,7 @@ export default function App() {
                           onClick={() =>
                             handleJumpToSection(card.targetGroup, card.targetSection)
                           }
-                          className="group relative aspect-[4/3.4] w-full overflow-hidden rounded-2xl bg-gradient-to-br from-[#4D4EDB] to-[#2B2D6E] text-left shadow-[0_14px_28px_-14px_rgba(30,32,41,0.35)] transition-transform duration-200 hover:-translate-y-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#5B5CE6] focus-visible:ring-offset-2"
+                          className="group relative aspect-[4/3.1] w-full overflow-hidden rounded-2xl bg-gradient-to-br from-[#4D4EDB] to-[#2B2D6E] text-left shadow-[0_14px_28px_-14px_rgba(30,32,41,0.35)] transition-transform duration-200 hover:-translate-y-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#5B5CE6] focus-visible:ring-offset-2"
                         >
                           {!imgFailed && (
                             <img
@@ -382,17 +266,16 @@ export default function App() {
                               className="absolute inset-0 h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
                             />
                           )}
-                          {/* Measured dark bottom scrim for crisp WCAG contrast */}
                           <div className="absolute inset-0 bg-gradient-to-t from-black/82 via-black/32 to-black/5" />
 
-                          <div className="relative z-10 flex h-full flex-col justify-end p-4 text-white">
-                            <h3 className="text-[15px] font-bold leading-snug tracking-tight">
+                          <div className="relative z-10 flex h-full flex-col justify-end p-3.5 text-white">
+                            <h3 className="text-[14.5px] font-bold leading-snug tracking-tight">
                               {card.title}
                             </h3>
-                            <p className="mt-0.5 text-[11.5px] text-white/85 line-clamp-1">
+                            <p className="mt-0.5 text-[11px] text-white/85 line-clamp-1">
                               {card.subtitle}
                             </p>
-                            <div className="mt-2.5 flex items-center justify-between text-[11px] font-semibold text-white/90 tabular-nums">
+                            <div className="mt-2 flex items-center justify-between text-[11px] font-semibold text-white/90 tabular-nums">
                               <span>
                                 {card.metaPrimary} · {card.metaSecondary}
                               </span>
@@ -407,173 +290,115 @@ export default function App() {
                   </div>
                 </section>
 
-                {/* LOWER SPLIT SECTION (2-Column Grid matching "Available Dates" & "Best Resorts") */}
-                <div className="grid grid-cols-1 xl:grid-cols-12 gap-6 items-start">
-                  {/* Left Widget: Interactive Settlement Milestones Calendar + Checklist */}
-                  <div className="xl:col-span-6">
-                    <SettlementCalendar
-                      completedIds={completedChecklistIds}
-                      onToggleTask={toggleChecklistTask}
-                      onOpenFullChecklist={() => handleSelectNav('checklist')}
-                    />
+                {/* TOP DIRECTORIES (Full-width 2-column grid, Website & Maps thumbnails) */}
+                <section className="flex flex-col">
+                  <div className="mb-2.5 flex items-center justify-between gap-2">
+                    <h2 className="text-[15px] font-bold text-[#1E2029] tracking-tight">
+                      Top Directories
+                    </h2>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setActiveNav('all-directories');
+                        setActiveSectionNumber(null);
+                        scrollWorkspaceToTop();
+                      }}
+                      className="inline-flex items-center gap-0.5 rounded-xl bg-[#F6F7FB] px-3 py-1 text-[11.5px] font-semibold text-[#5B5CE6] hover:bg-[#EEF0FF] transition-colors whitespace-nowrap"
+                    >
+                      <span>See all</span>
+                      <ChevronRight className="h-3.5 w-3.5" />
+                    </button>
                   </div>
 
-                  {/* Right Widget: Top Directories Feed matching "Best Resorts" */}
-                  <section className="xl:col-span-6 flex flex-col">
-                    <div className="mb-3.5 flex items-center justify-between gap-2">
-                      <h2 className="text-[16px] font-bold text-[#1E2029] tracking-tight">
-                        Top Directories
-                      </h2>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setActiveNav('all-directories');
-                          setActiveSectionNumber(null);
-                        }}
-                        className="inline-flex items-center gap-0.5 rounded-xl bg-[#F6F7FB] px-3 py-1.5 text-[12px] font-semibold text-[#5B5CE6] hover:bg-[#EEF0FF] transition-colors whitespace-nowrap"
-                      >
-                        <span>See all</span>
-                        <ChevronRight className="h-3.5 w-3.5" />
-                      </button>
-                    </div>
-
-                    <div className="space-y-2.5">
-                      {topDirectories.map(({ provider, thumbImage }) => {
-                        const isSaved = savedIds.includes(provider.id);
-                        const isCopied = copiedId === provider.id;
-                        const thumbKey = `thumb-${provider.id}`;
-                        return (
-                          <div
-                            key={provider.id}
-                            className="group flex items-center justify-between gap-3 rounded-2xl bg-[#F9FAFD] border border-[#F0F1F7] p-2.5 pr-3 transition-all duration-150 hover:bg-white hover:border-[#DCDFF5] hover:shadow-[0_8px_20px_-14px_rgba(91,92,230,0.45)]"
-                          >
-                            <a
-                              href={provider.url}
-                              target="_blank"
-                              rel="noopener noreferrer"
-                              className="flex min-w-0 flex-1 items-center gap-3"
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5">
+                    {topDirectories.map(({ provider, thumbImage }) => {
+                      const thumbKey = `thumb-${provider.id}`;
+                      return (
+                        <div
+                          key={provider.id}
+                          className="group flex flex-col justify-between gap-2.5 rounded-2xl bg-[#F9FAFD] border border-[#F0F1F7] p-3 transition-all duration-150 hover:bg-white hover:border-[#DCDFF5] hover:shadow-[0_8px_20px_-14px_rgba(91,92,230,0.45)]"
+                        >
+                          <div className="flex items-center gap-3 min-w-0">
+                            <div
+                              className="relative h-11 w-12 shrink-0 overflow-hidden rounded-xl flex items-center justify-center text-white text-[11px] font-bold"
+                              style={{ backgroundColor: provider.accentColor }}
                             >
-                              <div
-                                className="relative h-12 w-14 shrink-0 overflow-hidden rounded-xl flex items-center justify-center text-white text-[12px] font-bold"
-                                style={{ backgroundColor: provider.accentColor }}
-                              >
-                                {!failedImages[thumbKey] && thumbImage && (
-                                  <img
-                                    src={thumbImage}
-                                    alt={provider.name}
-                                    referrerPolicy="no-referrer"
-                                    onError={() =>
-                                      setFailedImages((prev) => ({
-                                        ...prev,
-                                        [thumbKey]: true,
-                                      }))
-                                    }
-                                    className="absolute inset-0 h-full w-full object-cover"
-                                  />
-                                )}
-                                <div className="absolute inset-0 bg-black/25" />
-                                <span className="relative z-10 text-[11px] font-extrabold tracking-wide">
-                                  {provider.shortCode}
-                                </span>
-                              </div>
-
-                              <div className="min-w-0">
-                                <div className="truncate text-[13.5px] font-bold text-[#1E2029] group-hover:text-[#5B5CE6] transition-colors">
-                                  {provider.name}
-                                </div>
-                                <div className="truncate text-[11.5px] text-[#8A8E9E] mt-0.5">
-                                  {provider.description}
-                                </div>
-                              </div>
-                            </a>
-
-                            <div className="flex items-center gap-1 shrink-0">
-                              <a
-                                href={getGoogleMapsUrl(provider)}
-                                target="_blank"
-                                rel="noopener noreferrer"
-                                title={`Open ${provider.name} in Google Maps`}
-                                aria-label={`Open ${provider.name} in Google Maps`}
-                                className="flex h-8 w-8 items-center justify-center rounded-xl text-[#8A8E9E] hover:bg-[#EEF0FF] hover:text-[#5B5CE6] transition-colors"
-                              >
-                                <MapPin className="h-3.5 w-3.5" />
-                              </a>
-
-                              <button
-                                type="button"
-                                onClick={() => handleCopyOverviewProvider(provider)}
-                                title={isCopied ? 'Copied!' : 'Copy link'}
-                                aria-label={`Copy ${provider.name} link`}
-                                className={`flex h-8 w-8 items-center justify-center rounded-xl transition-colors ${
-                                  isCopied
-                                    ? 'bg-emerald-50 text-emerald-600'
-                                    : 'text-[#8A8E9E] hover:bg-[#F0F1F8] hover:text-[#1E2029]'
-                                }`}
-                              >
-                                {isCopied ? (
-                                  <Check className="h-3.5 w-3.5" />
-                                ) : (
-                                  <Copy className="h-3.5 w-3.5" />
-                                )}
-                              </button>
-
-                              <button
-                                type="button"
-                                onClick={() => toggleSave(provider.id)}
-                                title={isSaved ? 'Remove bookmark' : 'Save place'}
-                                aria-label={
-                                  isSaved
-                                    ? `Remove ${provider.name} from Saved Places`
-                                    : `Save ${provider.name}`
-                                }
-                                className={`flex h-8 w-8 items-center justify-center rounded-xl transition-colors ${
-                                  isSaved
-                                    ? 'bg-[#5B5CE6] text-white'
-                                    : 'text-[#8A8E9E] hover:bg-[#F0F1F8] hover:text-[#1E2029]'
-                                }`}
-                              >
-                                <Bookmark
-                                  className={`h-3.5 w-3.5 ${isSaved ? 'fill-current' : ''}`}
+                              {!failedImages[thumbKey] && thumbImage && (
+                                <img
+                                  src={thumbImage}
+                                  alt={provider.name}
+                                  referrerPolicy="no-referrer"
+                                  onError={() =>
+                                    setFailedImages((prev) => ({
+                                      ...prev,
+                                      [thumbKey]: true,
+                                    }))
+                                  }
+                                  className="absolute inset-0 h-full w-full object-cover"
                                 />
-                              </button>
+                              )}
+                              <div className="absolute inset-0 bg-black/25" />
+                              <span className="relative z-10 text-[10.5px] font-extrabold tracking-wide">
+                                {provider.shortCode}
+                              </span>
+                            </div>
 
+                            <div className="min-w-0 flex-1">
                               <a
                                 href={provider.url}
                                 target="_blank"
                                 rel="noopener noreferrer"
-                                aria-label={`Open ${provider.name}`}
-                                className="flex h-8 w-8 items-center justify-center rounded-xl bg-[#EEF0FF] text-[#5B5CE6] hover:bg-[#5B5CE6] hover:text-white transition-colors"
+                                className="block truncate text-[13.5px] font-bold text-[#1E2029] group-hover:text-[#5B5CE6] transition-colors"
                               >
-                                <ArrowUpRight className="h-4 w-4" />
+                                {provider.name}
                               </a>
+                              <div className="truncate text-[11.5px] text-[#8A8E9E] mt-0.5">
+                                {provider.description}
+                              </div>
                             </div>
                           </div>
-                        );
-                      })}
-                    </div>
-                  </section>
-                </div>
 
-                {/* Mobile & Tablet Inline Right-Utility Widgets (< lg) */}
+                          <div className="pt-2 border-t border-[#ECEEF6] flex items-center justify-between gap-2">
+                            <a
+                              href={provider.url}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="inline-flex min-w-0 items-center gap-1.5 text-[11.5px] font-semibold text-[#5B5CE6] hover:text-[#4A4BD4] transition-colors"
+                            >
+                              <Globe className="h-3.5 w-3.5 shrink-0" />
+                              <span className="truncate">{provider.displayLink}</span>
+                              <ArrowUpRight className="h-3 w-3 shrink-0" />
+                            </a>
+
+                            <a
+                              href={getGoogleMapsUrl(provider)}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              title={`Open ${provider.name} in Google Maps`}
+                              aria-label={`Open ${provider.name} in Google Maps`}
+                              className="inline-flex shrink-0 items-center gap-1 rounded-lg bg-[#EEF0FF] px-2.5 py-1 text-[11px] font-semibold text-[#5B5CE6] hover:bg-[#5B5CE6] hover:text-white transition-colors whitespace-nowrap"
+                            >
+                              <MapPin className="h-3 w-3 shrink-0" />
+                              <span>Maps</span>
+                            </a>
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </section>
+
+                {/* Mobile & Tablet Inline Right-Utility Widgets (< lg) — Field Notes at bottom */}
                 <div className="pt-4 border-t border-[#F0F1F7] lg:hidden">
                   <RightUtilitySidebar
                     activeNav={activeNav}
                     activeSectionNumber={activeSectionNumber}
                     quickFilter={quickFilter}
                     onToggleLocalFocus={handleToggleLocalFocus}
-                    pinnedIds={pinnedIds}
-                    onOpenPinModal={() => setPinModalOpen(true)}
                     onJumpToSection={handleJumpToSection}
                   />
                 </div>
               </div>
-            ) : showChecklist ? (
-              <ChecklistView
-                completedIds={completedChecklistIds}
-                onToggleTask={toggleChecklistTask}
-                onResetChecklist={() => setCompletedChecklistIds([])}
-                onJumpToSection={handleJumpToSection}
-              />
             ) : (
               <DirectoryView
                 activeNav={activeNav}
@@ -582,22 +407,18 @@ export default function App() {
                 searchQuery={searchQuery}
                 quickFilter={quickFilter}
                 onResetFilters={handleResetFilters}
-                savedIds={savedIds}
-                onToggleSave={toggleSave}
               />
             )}
           </div>
         </main>
 
         {/* Right Desktop Utility Sidebar (300px) */}
-        <aside className="hidden lg:block w-[300px] shrink-0 border-l border-[#F0F1F7] bg-white px-5 py-7 overflow-y-auto thin-scrollbar">
+        <aside className="hidden lg:block w-[300px] shrink-0 border-l border-[#F0F1F7] bg-white px-5 py-6 overflow-y-auto thin-scrollbar">
           <RightUtilitySidebar
             activeNav={activeNav}
             activeSectionNumber={activeSectionNumber}
             quickFilter={quickFilter}
             onToggleLocalFocus={handleToggleLocalFocus}
-            pinnedIds={pinnedIds}
-            onOpenPinModal={() => setPinModalOpen(true)}
             onJumpToSection={handleJumpToSection}
           />
         </aside>
@@ -636,10 +457,7 @@ export default function App() {
           type="button"
           onClick={() => setMobileDrawerOpen(true)}
           className={`flex min-w-0 flex-col items-center justify-center gap-0.5 rounded-xl px-1 py-1.5 text-[10.5px] font-semibold transition-colors ${
-            activeNav === 'checklist' ||
-            activeNav === 'perth-news' ||
-            activeNav === 'health-pets-gov' ||
-            activeNav === 'saved'
+            activeNav === 'perth-news' || activeNav === 'health-pets-gov'
               ? 'text-[#5B5CE6]'
               : 'text-[#8A8E9E] hover:text-[#5B5CE6]'
           }`}
@@ -651,12 +469,6 @@ export default function App() {
 
       {/* Modals & Drawers */}
       <HelplinesModal open={helplinesOpen} onClose={() => setHelplinesOpen(false)} />
-      <PinShortcutsModal
-        open={pinModalOpen}
-        onClose={() => setPinModalOpen(false)}
-        pinnedIds={pinnedIds}
-        onTogglePin={togglePin}
-      />
       <MobileMoreDrawer
         open={mobileDrawerOpen}
         onClose={() => setMobileDrawerOpen(false)}
@@ -665,11 +477,6 @@ export default function App() {
         quickFilter={quickFilter}
         onSelectNav={handleSelectNav}
         onToggleLocalFocus={handleToggleLocalFocus}
-        savedCount={savedIds.length}
-        checklistDone={completedChecklistIds.length}
-        checklistTotal={CHECKLIST_ITEMS.length}
-        pinnedIds={pinnedIds}
-        onOpenPinModal={() => setPinModalOpen(true)}
         onOpenHelplines={() => setHelplinesOpen(true)}
         onJumpToSection={handleJumpToSection}
       />

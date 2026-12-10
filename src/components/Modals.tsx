@@ -1,20 +1,15 @@
 import React, { useEffect, useState } from 'react';
 import {
   ArrowUpRight,
-  Bookmark,
   Check,
-  CheckSquare,
   Copy,
   HeartPulse,
   Newspaper,
   PhoneCall,
-  Pin,
-  Search,
   ShieldAlert,
   X,
 } from 'lucide-react';
 import {
-  ALL_PROVIDERS,
   HELPLINE_CONTACTS,
   NavGroupId,
   QuickFilterId,
@@ -164,134 +159,6 @@ export const HelplinesModal: React.FC<HelplinesModalProps> = ({ open, onClose })
   );
 };
 
-interface PinShortcutsModalProps {
-  open: boolean;
-  onClose: () => void;
-  pinnedIds: string[];
-  onTogglePin: (id: string) => void;
-}
-
-export const PinShortcutsModal: React.FC<PinShortcutsModalProps> = ({
-  open,
-  onClose,
-  pinnedIds,
-  onTogglePin,
-}) => {
-  const [query, setQuery] = useState('');
-
-  useEffect(() => {
-    if (!open) return;
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
-    };
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, [open, onClose]);
-
-  if (!open) return null;
-
-  const q = query.trim().toLowerCase();
-  const filtered = ALL_PROVIDERS.filter((p) => {
-    if (!q) return true;
-    return (
-      p.name.toLowerCase().includes(q) ||
-      p.sectionTitle.toLowerCase().includes(q) ||
-      p.description.toLowerCase().includes(q)
-    );
-  });
-
-  return (
-    <div
-      role="dialog"
-      aria-modal="true"
-      aria-label="Manage Pinned Shortcuts"
-      className="fixed inset-0 z-50 flex items-center justify-center bg-[#1E2029]/45 p-4 backdrop-blur-xs"
-      onClick={onClose}
-    >
-      <div
-        className="flex w-full max-w-lg max-h-[85vh] flex-col rounded-3xl bg-white p-6 shadow-2xl"
-        onClick={(e) => e.stopPropagation()}
-      >
-        <div className="flex items-start justify-between gap-3 pb-3 border-b border-[#F0F1F7]">
-          <div>
-            <h2 className="text-[18px] font-bold text-[#1E2029]">
-              Customize Pinned Shortcuts
-            </h2>
-            <p className="text-[12px] text-[#8A8E9E] mt-0.5">
-              Pin your daily Perth apps for 1-tap launch ({pinnedIds.length} pinned)
-            </p>
-          </div>
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label="Close pin manager"
-            className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#F6F7FB] text-[#5C6073] hover:bg-[#ECEEF6]"
-          >
-            <X className="h-4 w-4" />
-          </button>
-        </div>
-
-        <div className="relative mt-4">
-          <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#8A8E9E]" />
-          <input
-            type="text"
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            placeholder="Search Coles, Transperth, Synergy, HotDoc..."
-            className="w-full rounded-2xl bg-[#F6F7FB] pl-10 pr-4 py-2.5 text-[13px] text-[#1E2029] placeholder:text-[#8A8E9E] focus:outline-none focus:ring-2 focus:ring-[#5B5CE6]"
-          />
-        </div>
-
-        <div className="mt-3 flex-1 overflow-y-auto space-y-1.5 pr-1 thin-scrollbar">
-          {filtered.map((p) => {
-            const pinned = pinnedIds.includes(p.id);
-            return (
-              <button
-                key={p.id}
-                type="button"
-                onClick={() => onTogglePin(p.id)}
-                className={`flex w-full items-center justify-between gap-3 rounded-2xl px-3 py-2.5 text-left transition-colors ${
-                  pinned
-                    ? 'bg-[#EEF0FF] border border-[#D4D7FA]'
-                    : 'bg-[#F9FAFD] border border-transparent hover:bg-[#F3F4FA]'
-                }`}
-              >
-                <div className="flex items-center gap-3 min-w-0">
-                  <span
-                    className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-[11px] font-bold text-white"
-                    style={{ backgroundColor: p.accentColor }}
-                  >
-                    {p.shortCode}
-                  </span>
-                  <div className="min-w-0">
-                    <div className="truncate text-[13.5px] font-bold text-[#1E2029]">
-                      {p.name}
-                    </div>
-                    <div className="truncate text-[11.5px] text-[#8A8E9E]">
-                      {p.sectionTitle}
-                    </div>
-                  </div>
-                </div>
-
-                <span
-                  className={`inline-flex shrink-0 items-center gap-1 rounded-xl px-3 py-1.5 text-[11.5px] font-semibold ${
-                    pinned
-                      ? 'bg-[#5B5CE6] text-white'
-                      : 'bg-white text-[#5C6073] border border-[#E6E8F2]'
-                  }`}
-                >
-                  <Pin className="h-3 w-3" />
-                  <span>{pinned ? 'Pinned' : 'Pin'}</span>
-                </span>
-              </button>
-            );
-          })}
-        </div>
-      </div>
-    </div>
-  );
-};
-
 interface MobileMoreDrawerProps {
   open: boolean;
   onClose: () => void;
@@ -300,11 +167,6 @@ interface MobileMoreDrawerProps {
   quickFilter: QuickFilterId;
   onSelectNav: (nav: NavGroupId) => void;
   onToggleLocalFocus: () => void;
-  savedCount: number;
-  checklistDone: number;
-  checklistTotal: number;
-  pinnedIds: string[];
-  onOpenPinModal: () => void;
   onOpenHelplines: () => void;
   onJumpToSection: (group: NavGroupId, sectionNumber?: string) => void;
 }
@@ -317,11 +179,6 @@ export const MobileMoreDrawer: React.FC<MobileMoreDrawerProps> = ({
   quickFilter,
   onSelectNav,
   onToggleLocalFocus,
-  savedCount,
-  checklistDone,
-  checklistTotal,
-  pinnedIds,
-  onOpenPinModal,
   onOpenHelplines,
   onJumpToSection,
 }) => {
@@ -358,27 +215,6 @@ export const MobileMoreDrawer: React.FC<MobileMoreDrawerProps> = ({
           <button
             type="button"
             onClick={() => {
-              onSelectNav('checklist');
-              onClose();
-            }}
-            className={`flex w-full items-center justify-between gap-3 rounded-2xl px-3.5 py-2.5 text-[13.5px] font-semibold ${
-              activeNav === 'checklist'
-                ? 'bg-[#5B5CE6] text-white'
-                : 'bg-[#F8F9FD] text-[#1E2029]'
-            }`}
-          >
-            <span className="flex items-center gap-3">
-              <CheckSquare className="h-4 w-4" />
-              <span>MY CHECKLIST</span>
-            </span>
-            <span className="text-[12px] font-bold tabular-nums">
-              {checklistDone}/{checklistTotal}
-            </span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => {
               onSelectNav('perth-news');
               onClose();
             }}
@@ -411,25 +247,6 @@ export const MobileMoreDrawer: React.FC<MobileMoreDrawerProps> = ({
           <button
             type="button"
             onClick={() => {
-              onSelectNav('saved');
-              onClose();
-            }}
-            className={`flex w-full items-center justify-between gap-3 rounded-2xl px-3.5 py-2.5 text-[13.5px] font-semibold ${
-              activeNav === 'saved'
-                ? 'bg-[#5B5CE6] text-white'
-                : 'bg-[#F8F9FD] text-[#1E2029]'
-            }`}
-          >
-            <span className="flex items-center gap-3">
-              <Bookmark className="h-4 w-4" />
-              <span>Saved Places</span>
-            </span>
-            <span className="text-[12px] font-bold tabular-nums">{savedCount}</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => {
               onClose();
               onOpenHelplines();
             }}
@@ -440,18 +257,13 @@ export const MobileMoreDrawer: React.FC<MobileMoreDrawerProps> = ({
           </button>
         </div>
 
-        {/* Full right-hand utility sidebar inside the mobile drawer */}
+        {/* Utility tools & Field Notes inside the mobile drawer */}
         <div className="mt-5">
           <RightUtilitySidebar
             activeNav={activeNav}
             activeSectionNumber={activeSectionNumber}
             quickFilter={quickFilter}
             onToggleLocalFocus={onToggleLocalFocus}
-            pinnedIds={pinnedIds}
-            onOpenPinModal={() => {
-              onClose();
-              onOpenPinModal();
-            }}
             onJumpToSection={(group, sec) => {
               onJumpToSection(group, sec);
               onClose();

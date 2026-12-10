@@ -6,8 +6,6 @@ export type NavGroupId =
   | 'perth-news'
   | 'transport-auto'
   | 'health-pets-gov'
-  | 'checklist'
-  | 'saved'
   | 'all-directories';
 
 export type QuickFilterId = 'all' | 'fremantle' | 'maps' | 'gov';
@@ -18,7 +16,7 @@ export interface ProviderItem {
   id: string;
   sectionNumber: string;
   sectionTitle: string;
-  group: Exclude<NavGroupId, 'overview' | 'checklist' | 'saved' | 'all-directories'>;
+  group: Exclude<NavGroupId, 'overview' | 'all-directories'>;
   name: string;
   displayLink: string;
   url: string;
@@ -36,7 +34,7 @@ export interface GuideSection {
   title: string;
   shortTitle: string;
   subtitle: string;
-  group: Exclude<NavGroupId, 'overview' | 'checklist' | 'saved' | 'all-directories'>;
+  group: Exclude<NavGroupId, 'overview' | 'all-directories'>;
   fieldNote?: string;
   fieldNoteTitle?: string;
   image: string;

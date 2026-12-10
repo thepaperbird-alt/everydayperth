@@ -1,7 +1,5 @@
 import React from 'react';
 import {
-  Bookmark,
-  CheckSquare,
   Compass,
   HeartPulse,
   Home,
@@ -17,9 +15,6 @@ import { BrandLogo } from './BrandLogo';
 interface SidebarNavProps {
   activeNav: NavGroupId;
   onSelectNav: (nav: NavGroupId) => void;
-  savedCount: number;
-  checklistDone: number;
-  checklistTotal: number;
   onOpenHelplines: () => void;
 }
 
@@ -35,22 +30,17 @@ const NAV_ITEMS: Array<{
   { id: 'perth-news', label: 'Perth News', icon: Newspaper },
   { id: 'transport-auto', label: 'Transport & Auto', icon: TrainFront },
   { id: 'health-pets-gov', label: 'Health, Pets & Gov', icon: HeartPulse },
-  { id: 'checklist', label: 'MY CHECKLIST', icon: CheckSquare },
-  { id: 'saved', label: 'Saved Places', icon: Bookmark },
 ];
 
 export const SidebarNav: React.FC<SidebarNavProps> = ({
   activeNav,
   onSelectNav,
-  savedCount,
-  checklistDone,
-  checklistTotal,
   onOpenHelplines,
 }) => {
   return (
-    <aside className="hidden lg:flex w-[228px] shrink-0 flex-col justify-between border-r border-[#F0F1F7] bg-white px-5 py-7">
+    <aside className="hidden lg:flex w-[228px] shrink-0 flex-col justify-between border-r border-[#F0F1F7] bg-white px-5 py-6">
       <div>
-        <div className="px-1 mb-8">
+        <div className="px-1 mb-6">
           <BrandLogo onClick={() => onSelectNav('overview')} />
         </div>
 
@@ -83,32 +73,13 @@ export const SidebarNav: React.FC<SidebarNavProps> = ({
                   </span>
                   <span className="truncate whitespace-nowrap">{item.label}</span>
                 </span>
-
-                {item.id === 'saved' && savedCount > 0 && (
-                  <span
-                    className={`text-[11px] font-bold tabular-nums shrink-0 ${
-                      isActive ? 'text-white/90' : 'text-[#5B5CE6]'
-                    }`}
-                  >
-                    {savedCount}
-                  </span>
-                )}
-                {item.id === 'checklist' && (
-                  <span
-                    className={`text-[11px] font-semibold tabular-nums shrink-0 ${
-                      isActive ? 'text-white/85' : 'text-[#8A8E9E]'
-                    }`}
-                  >
-                    {checklistDone}/{checklistTotal}
-                  </span>
-                )}
               </button>
             );
           })}
         </nav>
       </div>
 
-      {/* Bottom illustrated helplines card matching Tourvisto bottom-left card */}
+      {/* Bottom illustrated helplines card */}
       <div className="mt-8 rounded-2xl bg-[#F6F7FC] p-4 text-center">
         <div className="mx-auto mb-3 flex h-16 w-16 items-center justify-center">
           <svg
