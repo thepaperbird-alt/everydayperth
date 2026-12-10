@@ -33,6 +33,7 @@ import { DirectoryView } from './components/DirectoryView';
 import { PerthMapperView } from './components/PerthMapperView';
 import { RightUtilitySidebar } from './components/RightUtilitySidebar';
 import { HelplinesModal, MobileMoreDrawer } from './components/Modals';
+import { MiniPosterThumb, PosterSpotlightCard } from './components/PosterThumbnails';
 
 const SPOTLIGHT_TABS: Array<{ id: SpotlightTabId; label: string }> = [
   { id: 'quick-launch', label: 'Quick Launch' },
@@ -257,51 +258,21 @@ export default function App() {
                     </button>
                   </div>
 
-                  {/* 3 Visual Cards Row */}
+                  {/* 3 Editorial Poster Cards Row */}
                   <div className="mt-3 grid grid-cols-1 sm:grid-cols-3 gap-3.5">
-                    {visibleSpotlights.map((card) => {
-                      const imgFailed = failedImages[card.id];
-                      return (
-                        <button
-                          key={card.id}
-                          type="button"
-                          onClick={() =>
-                            handleJumpToSection(card.targetGroup, card.targetSection)
-                          }
-                          className="group relative aspect-[4/3.1] w-full overflow-hidden rounded-2xl bg-gradient-to-br from-[#4D4EDB] to-[#2B2D6E] text-left shadow-[0_14px_28px_-14px_rgba(30,32,41,0.35)] transition-transform duration-200 hover:-translate-y-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#5B5CE6] focus-visible:ring-offset-2"
-                        >
-                          {!imgFailed && (
-                            <img
-                              src={card.image}
-                              alt={`${card.title} — Perth Western Australia`}
-                              referrerPolicy="no-referrer"
-                              onError={() =>
-                                setFailedImages((prev) => ({ ...prev, [card.id]: true }))
-                              }
-                              className="absolute inset-0 h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
-                            />
-                          )}
-                          <div className="absolute inset-0 bg-gradient-to-t from-black/82 via-black/32 to-black/5" />
-
-                          <div className="relative z-10 flex h-full flex-col justify-end p-3.5 text-white">
-                            <h3 className="text-[14.5px] font-bold leading-snug tracking-tight">
-                              {card.title}
-                            </h3>
-                            <p className="mt-0.5 text-[11px] text-white/85 line-clamp-1">
-                              {card.subtitle}
-                            </p>
-                            <div className="mt-2 flex items-center justify-between text-[11px] font-semibold text-white/90 tabular-nums">
-                              <span>
-                                {card.metaPrimary} · {card.metaSecondary}
-                              </span>
-                              <span className="flex h-6 w-6 items-center justify-center rounded-full bg-white/20 backdrop-blur-xs transition-colors group-hover:bg-[#5B5CE6]">
-                                <ArrowUpRight className="h-3.5 w-3.5 text-white" />
-                              </span>
-                            </div>
-                          </div>
-                        </button>
-                      );
-                    })}
+                    {visibleSpotlights.map((card) => (
+                      <PosterSpotlightCard
+                        key={card.id}
+                        card={card}
+                        imgFailed={Boolean(failedImages[card.id])}
+                        onImageError={() =>
+                          setFailedImages((prev) => ({ ...prev, [card.id]: true }))
+                        }
+                        onClick={() =>
+                          handleJumpToSection(card.targetGroup, card.targetSection)
+                        }
+                      />
+                    ))}
                   </div>
                 </section>
 
@@ -334,29 +305,19 @@ export default function App() {
                           className="group flex flex-col justify-between gap-2.5 rounded-2xl bg-[#F9FAFD] border border-[#F0F1F7] p-3 transition-all duration-150 hover:bg-white hover:border-[#DCDFF5] hover:shadow-[0_8px_20px_-14px_rgba(91,92,230,0.45)]"
                         >
                           <div className="flex items-center gap-3 min-w-0">
-                            <div
-                              className="relative h-11 w-12 shrink-0 overflow-hidden rounded-xl flex items-center justify-center text-white text-[11px] font-bold"
-                              style={{ backgroundColor: provider.accentColor }}
-                            >
-                              {!failedImages[thumbKey] && thumbImage && (
-                                <img
-                                  src={thumbImage}
-                                  alt={provider.name}
-                                  referrerPolicy="no-referrer"
-                                  onError={() =>
-                                    setFailedImages((prev) => ({
-                                      ...prev,
-                                      [thumbKey]: true,
-                                    }))
-                                  }
-                                  className="absolute inset-0 h-full w-full object-cover"
-                                />
-                              )}
-                              <div className="absolute inset-0 bg-black/25" />
-                              <span className="relative z-10 text-[10.5px] font-extrabold tracking-wide">
-                                {provider.shortCode}
-                              </span>
-                            </div>
+                            <MiniPosterThumb
+                              image={thumbImage}
+                              shortCode={provider.shortCode}
+                              alt={provider.name}
+                              accentColor={provider.accentColor}
+                              imgFailed={Boolean(failedImages[thumbKey])}
+                              onImageError={() =>
+                                setFailedImages((prev) => ({
+                                  ...prev,
+                                  [thumbKey]: true,
+                                }))
+                              }
+                            />
 
                             <div className="min-w-0 flex-1">
                               <a

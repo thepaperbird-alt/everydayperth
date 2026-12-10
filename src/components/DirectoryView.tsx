@@ -233,18 +233,36 @@ export const DirectoryView: React.FC<DirectoryViewProps> = ({
                       className="group flex flex-col justify-between rounded-2xl bg-[#F9FAFD] border border-[#EFF1F8] p-3 transition-all duration-150 hover:bg-white hover:border-[#DCDFF5] hover:shadow-[0_10px_24px_-14px_rgba(91,92,230,0.35)]"
                     >
                       <div className="flex items-start gap-2.5">
-                        {/* Compact monogram / map / phone tile */}
-                        <div
-                          className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl text-[11px] font-bold text-white shadow-xs"
-                          style={{ backgroundColor: provider.accentColor }}
-                        >
-                          {provider.isMapsSearch ? (
-                            <MapPin className="h-4 w-4" />
-                          ) : provider.phone ? (
-                            <Phone className="h-4 w-4" />
-                          ) : (
-                            provider.shortCode
-                          )}
+                        {/* Film-graded editorial monogram / map / phone tile */}
+                        <div className="relative flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-gradient-to-b from-[#344270] via-[#4C5C8E] to-[#7D6652] shadow-xs">
+                          <div
+                            aria-hidden="true"
+                            className="poster-film-grain pointer-events-none absolute inset-0"
+                          />
+                          <svg
+                            viewBox="0 0 40 40"
+                            aria-hidden="true"
+                            className="pointer-events-none absolute inset-0 h-full w-full text-[#BFD2FF]/80"
+                          >
+                            <ellipse
+                              cx="20"
+                              cy="20"
+                              rx="16.5"
+                              ry="11.5"
+                              fill="rgba(24, 31, 56, 0.26)"
+                              stroke="currentColor"
+                              strokeWidth="1.1"
+                            />
+                          </svg>
+                          <span className="font-poster relative z-10 text-[11px] uppercase tracking-[-0.02em] text-[#DCE7FF] drop-shadow-[0_1px_4px_rgba(14,18,36,0.65)]">
+                            {provider.isMapsSearch ? (
+                              <MapPin className="h-4 w-4" />
+                            ) : provider.phone ? (
+                              <Phone className="h-4 w-4" />
+                            ) : (
+                              provider.shortCode
+                            )}
+                          </span>
                         </div>
 
                         <div className="min-w-0 flex-1">

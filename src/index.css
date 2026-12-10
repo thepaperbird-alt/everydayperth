@@ -2,6 +2,8 @@
 
 @theme {
   --font-sans: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-poster: "Archivo Black", "Plus Jakarta Sans", sans-serif;
+  --font-poster-meta: "Barlow Condensed", "Plus Jakarta Sans", sans-serif;
   --color-canvas-start: #D8D9F3;
   --color-canvas-end: #BFC1EA;
   --color-accent: #5B5CE6;
@@ -29,6 +31,27 @@
 
 .tabular-nums {
   font-variant-numeric: tabular-nums;
+}
+
+.font-poster {
+  font-family: var(--font-poster);
+}
+
+.font-poster-meta {
+  font-family: var(--font-poster-meta);
+}
+
+/* 35mm matte indie-film color grading: cool slate sky + warm golden-ochre earth */
+.poster-film-photo {
+  filter: saturate(0.76) contrast(1.08) sepia(0.22) brightness(0.9);
+}
+
+/* Subtle analog film grain texture overlay */
+.poster-film-grain {
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 180 180' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.55'/%3E%3C/svg%3E");
+  background-size: 160px 160px;
+  mix-blend-mode: overlay;
+  opacity: 0.32;
 }
 
 /* Custom subtle scrollbars for desktop panels */
