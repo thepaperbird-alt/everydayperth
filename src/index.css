@@ -41,17 +41,17 @@
   font-family: var(--font-poster-meta);
 }
 
-/* 35mm matte indie-film color grading: cool slate sky + warm golden-ochre earth */
+/* Bright, vivid, colorful sunlit Perth photography grading */
 .poster-film-photo {
-  filter: saturate(0.76) contrast(1.08) sepia(0.22) brightness(0.9);
+  filter: saturate(1.55) brightness(1.14) contrast(1.08);
 }
 
-/* Subtle analog film grain texture overlay */
+/* Very subtle texture overlay that keeps bright colors crisp */
 .poster-film-grain {
-  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 180 180' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.55'/%3E%3C/svg%3E");
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 180 180' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.45'/%3E%3C/svg%3E");
   background-size: 160px 160px;
   mix-blend-mode: overlay;
-  opacity: 0.32;
+  opacity: 0.12;
 }
 
 /* Custom subtle scrollbars for desktop panels */
