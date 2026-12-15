@@ -1123,7 +1123,7 @@ export const GUIDE_SECTIONS: GuideSection[] = [
     number: 'fare-calculator',
     title: 'Fare Calculator',
     shortTitle: 'Fare Calculator',
-    subtitle: 'Estimate Perth Car Hire / Rideshare, Bus & Train fares between any two Google Maps locations.',
+    subtitle: 'Estimate Perth Car Hire / Rideshare, Bus & Train fares between any two Perth locations.',
     group: 'transport-auto',
     hasFareCalculator: true,
     fieldNoteTitle: 'Perth Fare Cap Tip',

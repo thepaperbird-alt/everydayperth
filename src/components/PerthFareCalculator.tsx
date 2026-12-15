@@ -1,12 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import {
-  AdvancedMarker,
-  APIProvider,
-  Map as GoogleMap,
-  Pin,
-  useMap,
-  useMapsLibrary,
-} from '@vis.gl/react-google-maps';
+import L from 'leaflet';
+import 'leaflet/dist/leaflet.css';
 import {
   AlertCircle,
   ArrowRight,
@@ -23,202 +17,203 @@ import {
   TrainFront,
   X,
 } from 'lucide-react';
-import {
-  notifyIfGmpQuotaError,
-  useAutocompleteSuggestions,
-} from '../hooks/useAutocompleteSuggestions';
 
-const GOOGLE_MAPS_API_KEY = import.meta.env.VITE_GOOGLE_MAPS_API_KEY as
-  | string
-  | undefined;
+interface LatLng {
+  lat: number;
+  lng: number;
+}
 
-const PERTH_DEFAULT_CENTER = { lat: -31.985, lng: 115.83 };
-
-const PERTH_AUTOCOMPLETE_OPTIONS: Partial<google.maps.places.AutocompleteRequest> = {
-  includedRegionCodes: ['au'],
-  locationBias: {
-    center: { lat: -31.9523, lng: 115.8613 },
-    radius: 50000,
-  },
-  language: 'en',
-  region: 'AU',
-};
-
-const QUICK_ROUTES: Array<{ label: string; from: string; to: string }> = [
-  { label: 'Fremantle → Perth CBD', from: 'Fremantle WA', to: 'Perth CBD WA' },
-  {
-    label: 'Fremantle → Perth Airport',
-    from: 'Fremantle WA',
-    to: 'Perth Airport WA',
-  },
-  {
-    label: 'Fremantle → Booragoon',
-    from: 'Fremantle WA',
-    to: 'Westfield Booragoon WA',
-  },
-  {
-    label: 'Perth CBD → Cottesloe',
-    from: 'Perth CBD WA',
-    to: 'Cottesloe Beach WA',
-  },
-];
-
-type ModeId = 'car' | 'bus' | 'train';
+interface PlaceOption {
+  id: string;
+  label: string;
+  secondary?: string;
+  location: LatLng;
+}
 
 interface SelectedEndpoint {
   label: string;
-  location?: google.maps.LatLngLiteral;
+  location?: LatLng;
 }
 
-interface TransitSegmentInfo {
-  kind: 'bus' | 'train' | 'ferry' | 'other';
-  lineName: string;
-  stopCount: number;
+type ModeId = 'car' | 'bus' | 'train';
+
+interface RailStation {
+  name: string;
+  lat: number;
+  lng: number;
+  lines: string[];
 }
 
-interface ParsedTransitRoute {
-  route: google.maps.routes.Route;
+const PERTH_DEFAULT_CENTER: LatLng = { lat: -31.985, lng: 115.83 };
+
+// Perth Metro bounding box for Photon & Nominatim geocoding bias
+const PERTH_BBOX = {
+  west: 115.45,
+  south: -32.65,
+  east: 116.35,
+  north: -31.4,
+};
+
+// Major Transperth metropolitan train stations for realistic Perth rail availability detection
+const PERTH_RAIL_STATIONS: RailStation[] = [
+  // Fremantle Line
+  { name: 'Fremantle Stn', lat: -32.0518, lng: 115.7448, lines: ['Fremantle Line'] },
+  { name: 'North Fremantle Stn', lat: -32.0322, lng: 115.7524, lines: ['Fremantle Line'] },
+  { name: 'Mosman Park Stn', lat: -32.0085, lng: 115.7609, lines: ['Fremantle Line'] },
+  { name: 'Cottesloe Stn', lat: -31.9959, lng: 115.7618, lines: ['Fremantle Line'] },
+  { name: 'Claremont Stn', lat: -31.9806, lng: 115.7815, lines: ['Fremantle Line', 'Airport Line'] },
+  { name: 'Shenton Park Stn', lat: -31.9614, lng: 115.8041, lines: ['Fremantle Line', 'Airport Line'] },
+  { name: 'Subiaco Stn', lat: -31.9447, lng: 115.8244, lines: ['Fremantle Line', 'Airport Line'] },
+  { name: 'City West Stn', lat: -31.9445, lng: 115.8443, lines: ['Fremantle Line', 'Airport Line'] },
+  // Central Hub
+  {
+    name: 'Perth Stn',
+    lat: -31.9514,
+    lng: 115.8602,
+    lines: ['Fremantle Line', 'Airport Line', 'Midland Line', 'Armadale Line', 'Mandurah Line', 'Yanchep Line'],
+  },
+  {
+    name: 'Elizabeth Quay Stn',
+    lat: -31.9557,
+    lng: 115.8557,
+    lines: ['Mandurah Line', 'Yanchep Line'],
+  },
+  // Airport & Midland & Ellenbrook Lines
+  { name: 'Bayswater Stn', lat: -31.9189, lng: 115.9154, lines: ['Airport Line', 'Midland Line', 'Ellenbrook Line'] },
+  { name: 'Redcliffe Stn', lat: -31.9383, lng: 115.9488, lines: ['Airport Line'] },
+  { name: 'Airport Central Stn', lat: -31.9428, lng: 115.9669, lines: ['Airport Line'] },
+  { name: 'High Wycombe Stn', lat: -31.9467, lng: 116.0029, lines: ['Airport Line'] },
+  { name: 'Guildford Stn', lat: -31.8998, lng: 115.9718, lines: ['Midland Line'] },
+  { name: 'Midland Stn', lat: -31.8904, lng: 116.0014, lines: ['Midland Line'] },
+  { name: 'Morley Stn', lat: -31.8842, lng: 115.9082, lines: ['Ellenbrook Line'] },
+  { name: 'Ellenbrook Stn', lat: -31.7805, lng: 115.9714, lines: ['Ellenbrook Line'] },
+  // Mandurah Line
+  { name: 'Canning Bridge Stn', lat: -32.0124, lng: 115.8565, lines: ['Mandurah Line'] },
+  { name: 'Bull Creek Stn', lat: -32.0468, lng: 115.8548, lines: ['Mandurah Line'] },
+  { name: 'Murdoch Stn', lat: -32.0672, lng: 115.8492, lines: ['Mandurah Line'] },
+  { name: 'Cockburn Central Stn', lat: -32.1235, lng: 115.8576, lines: ['Mandurah Line', 'Thornlie-Cockburn Line'] },
+  { name: 'Aubin Grove Stn', lat: -32.1642, lng: 115.8569, lines: ['Mandurah Line'] },
+  { name: 'Kwinana Stn', lat: -32.2385, lng: 115.8427, lines: ['Mandurah Line'] },
+  { name: 'Rockingham Stn', lat: -32.2874, lng: 115.7582, lines: ['Mandurah Line'] },
+  { name: 'Mandurah Stn', lat: -32.5262, lng: 115.7445, lines: ['Mandurah Line'] },
+  // Yanchep (Joondalup) Line
+  { name: 'Leederville Stn', lat: -31.9395, lng: 115.8414, lines: ['Yanchep Line'] },
+  { name: 'Glendalough Stn', lat: -31.9167, lng: 115.8184, lines: ['Yanchep Line'] },
+  { name: 'Stirling Stn', lat: -31.8957, lng: 115.8047, lines: ['Yanchep Line'] },
+  { name: 'Warwick Stn', lat: -31.8453, lng: 115.7959, lines: ['Yanchep Line'] },
+  { name: 'Whitfords Stn', lat: -31.7977, lng: 115.7815, lines: ['Yanchep Line'] },
+  { name: 'Joondalup Stn', lat: -31.7453, lng: 115.7669, lines: ['Yanchep Line'] },
+  { name: 'Clarkson Stn', lat: -31.6889, lng: 115.7336, lines: ['Yanchep Line'] },
+  { name: 'Butler Stn', lat: -31.6345, lng: 115.7013, lines: ['Yanchep Line'] },
+  { name: 'Yanchep Stn', lat: -31.5471, lng: 115.6352, lines: ['Yanchep Line'] },
+  // Armadale / Thornlie-Cockburn Line
+  { name: 'Victoria Park Stn', lat: -31.9765, lng: 115.9012, lines: ['Armadale Line'] },
+  { name: 'Cannington Stn', lat: -32.0156, lng: 115.9369, lines: ['Armadale Line', 'Thornlie-Cockburn Line'] },
+  { name: 'Thornlie Stn', lat: -32.0628, lng: 115.9554, lines: ['Thornlie-Cockburn Line'] },
+  { name: 'Gosnells Stn', lat: -32.0811, lng: 116.0005, lines: ['Armadale Line'] },
+  { name: 'Armadale Stn', lat: -32.1526, lng: 116.0151, lines: ['Armadale Line'] },
+];
+
+const QUICK_ROUTES: Array<{
+  label: string;
+  from: SelectedEndpoint;
+  to: SelectedEndpoint;
+}> = [
+  {
+    label: 'Fremantle → Perth CBD',
+    from: { label: 'Fremantle, WA', location: { lat: -32.0569, lng: 115.7439 } },
+    to: { label: 'Perth CBD, WA', location: { lat: -31.9523, lng: 115.8613 } },
+  },
+  {
+    label: 'Fremantle → Perth Airport',
+    from: { label: 'Fremantle, WA', location: { lat: -32.0569, lng: 115.7439 } },
+    to: { label: 'Perth Airport, WA', location: { lat: -31.9403, lng: 115.9672 } },
+  },
+  {
+    label: 'Fremantle → Subiaco',
+    from: { label: 'Fremantle, WA', location: { lat: -32.0569, lng: 115.7439 } },
+    to: { label: 'Subiaco, WA', location: { lat: -31.9472, lng: 115.8236 } },
+  },
+  {
+    label: 'Perth CBD → Cottesloe',
+    from: { label: 'Perth CBD, WA', location: { lat: -31.9523, lng: 115.8613 } },
+    to: { label: 'Cottesloe Beach, WA', location: { lat: -31.9942, lng: 115.7512 } },
+  },
+];
+
+interface TrainEstimateInfo {
+  available: boolean;
+  modeBadge: string;
+  lines: string[];
+  durationMins: number;
   distanceMeters: number;
-  durationMillis: number;
-  hasBus: boolean;
-  hasTrain: boolean;
-  segments: TransitSegmentInfo[];
-  startLocation?: google.maps.LatLngLiteral;
-  endLocation?: google.maps.LatLngLiteral;
+  summary: string;
+  smartRider: string;
+  cash: string;
+  zoneLabel: string;
 }
 
-interface ParsedDrivingRoute {
-  route: google.maps.routes.Route;
+interface BusEstimateInfo {
+  available: boolean;
+  modeBadge: string;
+  durationMins: number;
   distanceMeters: number;
-  durationMillis: number;
-  startLocation?: google.maps.LatLngLiteral;
-  endLocation?: google.maps.LatLngLiteral;
+  summary: string;
+  smartRider: string;
+  cash: string;
+  zoneLabel: string;
 }
 
-interface FareCalculationResult {
+interface FareResult {
   originLabel: string;
   destinationLabel: string;
-  driving: ParsedDrivingRoute | null;
-  busRoute: ParsedTransitRoute | null;
-  trainRoute: ParsedTransitRoute | null;
-  originPin: google.maps.LatLngLiteral | null;
-  destinationPin: google.maps.LatLngLiteral | null;
+  originPin: LatLng;
+  destinationPin: LatLng;
+  routeCoords: Array<[number, number]>; // [lat, lng] for Leaflet
+  drivingDistanceMeters: number;
+  drivingDurationMins: number;
+  bus: BusEstimateInfo;
+  train: TrainEstimateInfo;
 }
 
-function toLatLngLiteral(
-  pt: google.maps.LatLng | google.maps.LatLngLiteral | google.maps.LatLngAltitude | null | undefined
-): google.maps.LatLngLiteral | undefined {
-  if (!pt) return undefined;
-  const lat = typeof pt.lat === 'function' ? pt.lat() : pt.lat;
-  const lng = typeof pt.lng === 'function' ? pt.lng() : pt.lng;
-  if (typeof lat !== 'number' || typeof lng !== 'number' || Number.isNaN(lat) || Number.isNaN(lng)) {
-    return undefined;
-  }
-  return { lat, lng };
+function haversineKm(a: LatLng, b: LatLng): number {
+  const toRad = (deg: number) => (deg * Math.PI) / 180;
+  const R = 6371;
+  const dLat = toRad(b.lat - a.lat);
+  const dLng = toRad(b.lng - a.lng);
+  const sinLat = Math.sin(dLat / 2);
+  const sinLng = Math.sin(dLng / 2);
+  const h =
+    sinLat * sinLat +
+    Math.cos(toRad(a.lat)) * Math.cos(toRad(b.lat)) * sinLng * sinLng;
+  return 2 * R * Math.atan2(Math.sqrt(h), Math.sqrt(1 - h));
 }
 
-function classifyVehicleType(vehicleType: string | null | undefined): TransitSegmentInfo['kind'] {
-  const upper = (vehicleType ?? '').toUpperCase();
-  if (upper.includes('BUS') || upper === 'SHARE_TAXI') return 'bus';
-  if (
-    upper.includes('RAIL') ||
-    upper.includes('TRAIN') ||
-    upper === 'SUBWAY' ||
-    upper === 'TRAM'
-  ) {
-    return 'train';
-  }
-  if (upper.includes('FERRY')) return 'ferry';
-  return 'other';
-}
-
-function parseTransitRoute(route: google.maps.routes.Route): ParsedTransitRoute {
-  const legs = route.legs ?? [];
-  const segments: TransitSegmentInfo[] = [];
-  let hasBus = false;
-  let hasTrain = false;
-
-  for (const leg of legs) {
-    const steps = leg.steps ?? [];
-    for (const step of steps) {
-      const td = step.transitDetails;
-      if (!td) continue;
-      const line = td.transitLine;
-      const kind = classifyVehicleType(line?.vehicle?.vehicleType);
-      if (kind === 'bus') hasBus = true;
-      if (kind === 'train') hasTrain = true;
-      const shortName = line?.shortName?.trim();
-      const fullName = line?.name?.trim();
-      const label =
-        shortName && fullName && !fullName.toLowerCase().includes(shortName.toLowerCase())
-          ? `${shortName} ${fullName}`
-          : shortName || fullName || (kind === 'train' ? 'Transperth Train' : 'Transperth Bus');
-      segments.push({
-        kind,
-        lineName: label,
-        stopCount: td.stopCount ?? 0,
-      });
+function findNearestStation(pt: LatLng): { station: RailStation; distanceKm: number } {
+  let best = PERTH_RAIL_STATIONS[0];
+  let bestDist = Infinity;
+  for (const stn of PERTH_RAIL_STATIONS) {
+    const d = haversineKm(pt, { lat: stn.lat, lng: stn.lng });
+    if (d < bestDist) {
+      bestDist = d;
+      best = stn;
     }
   }
-
-  const firstLeg = legs[0];
-  const lastLeg = legs[legs.length - 1];
-
-  return {
-    route,
-    distanceMeters: route.distanceMeters ?? firstLeg?.distanceMeters ?? 0,
-    durationMillis: route.durationMillis ?? firstLeg?.durationMillis ?? 0,
-    hasBus,
-    hasTrain,
-    segments,
-    startLocation: toLatLngLiteral(firstLeg?.startLocation),
-    endLocation: toLatLngLiteral(lastLeg?.endLocation),
-  };
+  return { station: best, distanceKm: bestDist };
 }
 
-function formatDistance(meters: number): string {
-  if (meters <= 0) return '—';
-  const km = meters / 1000;
-  return km < 10 ? `${km.toFixed(1)} km` : `${Math.round(km)} km`;
+function isInsidePerthCbdFtz(pt: LatLng): boolean {
+  return pt.lat >= -31.964 && pt.lat <= -31.943 && pt.lng >= 115.838 && pt.lng <= 115.878;
 }
 
-function formatDuration(millis: number): string {
-  if (millis <= 0) return '—';
-  const totalMins = Math.max(1, Math.round(millis / 60000));
-  if (totalMins < 60) return `${totalMins} min`;
-  const hrs = Math.floor(totalMins / 60);
-  const mins = totalMins % 60;
-  return mins === 0 ? `${hrs} hr` : `${hrs} hr ${mins} min`;
-}
-
-/**
- * Estimates Perth/WA average car hire & rideshare costs from driving distance & duration.
- * - Rideshare/Taxi WA average: ~$4.50 base + ~$1.45/km + ~$0.40/min (min ~$10)
- * - Car Hire fuel average: ~$0.18/km (based on ~9L/100km at ~$1.95/L Perth unleaded)
- */
-function estimateCarCosts(distanceMeters: number, durationMillis: number) {
-  const km = distanceMeters / 1000;
-  const mins = durationMillis / 60000;
-  const rideshareMid = Math.max(10, 4.5 + km * 1.45 + mins * 0.4);
-  const rideshareLow = Math.max(9, Math.round(rideshareMid * 0.88));
-  const rideshareHigh = Math.round(rideshareMid * 1.18);
-  const fuelEstimate = Math.max(1.5, km * 0.18);
-
-  return {
-    rideshareLow,
-    rideshareHigh,
-    fuelEstimate: fuelEstimate.toFixed(2),
-    dailyHireRange: '$65 – $95/day',
-  };
-}
-
-/**
- * Estimates WA Transperth adult fares (SmartRider vs Cash).
- * Perth operates a metro 2-zone fare cap across the Transperth network:
- * - Short trips (<= 8 km): 1-Zone (~$3.10 SmartRider / ~$3.50 Cash)
- * - Longer metro trips (> 8 km): 2-Zone Cap (~$4.16–$4.68 SmartRider / ~$5.20 Cash)
- */
-function estimateTransperthFare(distanceMeters: number) {
+function estimateTransperthFare(distanceMeters: number, isFreeCbd: boolean) {
+  if (isFreeCbd) {
+    return {
+      zoneLabel: 'Free Transit Zone',
+      smartRider: 'Free',
+      cash: 'Free (CAT / FTZ)',
+    };
+  }
   const km = distanceMeters / 1000;
   if (km <= 8) {
     return {
@@ -231,6 +226,293 @@ function estimateTransperthFare(distanceMeters: number) {
     zoneLabel: '2-Zone Cap est.',
     smartRider: '$4.16 – $4.68',
     cash: '$5.20',
+  };
+}
+
+function estimateCarCosts(distanceMeters: number, durationMins: number) {
+  const km = distanceMeters / 1000;
+  const rideshareMid = Math.max(10, 4.5 + km * 1.45 + durationMins * 0.4);
+  const rideshareLow = Math.max(9, Math.round(rideshareMid * 0.88));
+  const rideshareHigh = Math.round(rideshareMid * 1.18);
+  const fuelEstimate = Math.max(1.5, km * 0.18);
+
+  return {
+    rideshareLow,
+    rideshareHigh,
+    fuelEstimate: fuelEstimate.toFixed(2),
+    dailyHireRange: '$65 – $95/day',
+  };
+}
+
+function buildTransitEstimates(
+  origin: LatLng,
+  dest: LatLng,
+  drivingMeters: number,
+  drivingMins: number
+): { bus: BusEstimateInfo; train: TrainEstimateInfo } {
+  const km = drivingMeters / 1000;
+  const isFreeCbd = isInsidePerthCbdFtz(origin) && isInsidePerthCbdFtz(dest);
+  const fare = estimateTransperthFare(drivingMeters, isFreeCbd);
+
+  // Bus availability & realistic Perth metro bus travel time
+  const busAvailable = km <= 75;
+  const busMins = Math.max(
+    6,
+    Math.round(drivingMins * 1.45 + (km > 12 ? 8 : 5))
+  );
+  const bus: BusEstimateInfo = {
+    available: busAvailable,
+    modeBadge: isFreeCbd ? 'Free CAT Bus' : km > 20 ? 'Bus / Transfer' : 'Direct Bus',
+    durationMins: busMins,
+    distanceMeters: drivingMeters,
+    summary: isFreeCbd
+      ? 'Free Perth CAT & CBD Free Transit Zone bus service'
+      : 'Transperth metro bus network estimate',
+    ...fare,
+  };
+
+  // Train availability based on real Perth rail station proximity
+  const nearOrigin = findNearestStation(origin);
+  const nearDest = findNearestStation(dest);
+  const differentStations = nearOrigin.station.name !== nearDest.station.name;
+  const sharedLines = nearOrigin.station.lines.filter((line) =>
+    nearDest.station.lines.includes(line)
+  );
+
+  const directRailWalkable =
+    differentStations && nearOrigin.distanceKm <= 2.4 && nearDest.distanceKm <= 2.4;
+  const railWithFeederBus =
+    differentStations &&
+    km >= 6 &&
+    nearOrigin.distanceKm <= 6.5 &&
+    nearDest.distanceKm <= 6.5;
+
+  let train: TrainEstimateInfo;
+  if (directRailWalkable) {
+    const railKm = haversineKm(
+      { lat: nearOrigin.station.lat, lng: nearOrigin.station.lng },
+      { lat: nearDest.station.lat, lng: nearDest.station.lng }
+    );
+    const walkMins = Math.round((nearOrigin.distanceKm + nearDest.distanceKm) * 11);
+    const rideMins = Math.max(5, Math.round((railKm / 46) * 60) + (sharedLines.length > 0 ? 3 : 10));
+    const lines =
+      sharedLines.length > 0
+        ? [sharedLines[0]]
+        : [nearOrigin.station.lines[0], nearDest.station.lines[0]];
+
+    train = {
+      available: true,
+      modeBadge: sharedLines.length > 0 ? 'Direct Train' : 'Train Transfer',
+      lines,
+      durationMins: rideMins + Math.min(walkMins, 18),
+      distanceMeters: drivingMeters,
+      summary: `${nearOrigin.station.name} → ${nearDest.station.name}`,
+      ...fare,
+    };
+  } else if (railWithFeederBus) {
+    const railKm = haversineKm(
+      { lat: nearOrigin.station.lat, lng: nearOrigin.station.lng },
+      { lat: nearDest.station.lat, lng: nearDest.station.lng }
+    );
+    const feederKm = nearOrigin.distanceKm + nearDest.distanceKm;
+    const totalMins = Math.max(
+      14,
+      Math.round((railKm / 46) * 60 + (feederKm / 20) * 60 + 10)
+    );
+    const lines =
+      sharedLines.length > 0
+        ? [sharedLines[0]]
+        : [nearOrigin.station.lines[0], nearDest.station.lines[0]];
+
+    train = {
+      available: true,
+      modeBadge: 'Train + Bus',
+      lines,
+      durationMins: totalMins,
+      distanceMeters: drivingMeters,
+      summary: `Via ${nearOrigin.station.name} & ${nearDest.station.name}`,
+      ...fare,
+    };
+  } else {
+    train = {
+      available: false,
+      modeBadge: 'No rail line',
+      lines: [],
+      durationMins: 0,
+      distanceMeters: 0,
+      summary: 'No direct train station corridor between these points. Try Bus or Car Hire.',
+      ...fare,
+    };
+  }
+
+  return { bus, train };
+}
+
+function formatDistance(meters: number): string {
+  if (meters <= 0) return '—';
+  const km = meters / 1000;
+  return km < 10 ? `${km.toFixed(1)} km` : `${Math.round(km)} km`;
+}
+
+function formatDuration(mins: number): string {
+  if (mins <= 0) return '—';
+  if (mins < 60) return `${mins} min`;
+  const hrs = Math.floor(mins / 60);
+  const rem = mins % 60;
+  return rem === 0 ? `${hrs} hr` : `${hrs} hr ${rem} min`;
+}
+
+interface PhotonFeature {
+  geometry?: { coordinates?: [number, number] };
+  properties?: {
+    osm_id?: number;
+    name?: string;
+    street?: string;
+    housenumber?: string;
+    suburb?: string;
+    city?: string;
+    district?: string;
+    state?: string;
+    postcode?: string;
+  };
+}
+
+/** Free, zero-API-key Perth location search using Photon (OpenStreetMap) with Nominatim fallback. */
+async function searchPerthPlaces(
+  query: string,
+  signal?: AbortSignal
+): Promise<PlaceOption[]> {
+  const trimmed = query.trim();
+  if (trimmed.length < 2) return [];
+
+  const photonUrl = `https://photon.komoot.io/api/?q=${encodeURIComponent(
+    trimmed
+  )}&lat=-31.9523&lon=115.8613&bbox=${PERTH_BBOX.west},${PERTH_BBOX.south},${PERTH_BBOX.east},${PERTH_BBOX.north}&limit=6&lang=en`;
+
+  try {
+    const res = await fetch(photonUrl, { signal });
+    if (res.ok) {
+      const data = (await res.json()) as { features?: PhotonFeature[] };
+      const features = data.features ?? [];
+      if (features.length > 0) {
+        const seen = new Set<string>();
+        const mapped: PlaceOption[] = [];
+
+        for (const f of features) {
+          const coords = f.geometry?.coordinates;
+          const p = f.properties;
+          if (!coords || coords.length < 2 || !p) continue;
+          const [lng, lat] = coords;
+          const primary =
+            p.name ||
+            [p.housenumber, p.street].filter(Boolean).join(' ') ||
+            p.suburb ||
+            p.city ||
+            trimmed;
+          const secondaryParts = [
+            p.street && p.street !== primary ? p.street : null,
+            p.suburb && p.suburb !== primary ? p.suburb : null,
+            p.city && p.city !== primary ? p.city : null,
+            p.state || 'WA',
+            p.postcode,
+          ].filter(Boolean);
+          const secondary = secondaryParts.join(', ');
+          const dedupeKey = `${primary.toLowerCase()}|${secondary.toLowerCase()}`;
+          if (seen.has(dedupeKey)) continue;
+          seen.add(dedupeKey);
+
+          mapped.push({
+            id: `${p.osm_id ?? ''}-${lat.toFixed(4)}-${lng.toFixed(4)}`,
+            label: primary,
+            secondary,
+            location: { lat, lng },
+          });
+        }
+        if (mapped.length > 0) return mapped;
+      }
+    }
+  } catch (err) {
+    if ((err as Error)?.name === 'AbortError') throw err;
+  }
+
+  // Fallback to Nominatim if Photon returned empty
+  const nomUrl = `https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(
+    `${trimmed}, Perth, Western Australia`
+  )}&countrycodes=au&limit=5`;
+  const nomRes = await fetch(nomUrl, { signal });
+  if (!nomRes.ok) return [];
+  const nomData = (await nomRes.json()) as Array<{
+    place_id: number;
+    display_name: string;
+    lat: string;
+    lon: string;
+  }>;
+
+  return nomData.map((item) => {
+    const parts = item.display_name.split(',').map((s) => s.trim());
+    return {
+      id: `nom-${item.place_id}`,
+      label: parts[0] || trimmed,
+      secondary: parts.slice(1, 4).join(', '),
+      location: { lat: Number(item.lat), lng: Number(item.lon) },
+    };
+  });
+}
+
+/** Free, zero-API-key real road routing via OSRM public router with Haversine fallback. */
+async function fetchDrivingRoute(
+  origin: LatLng,
+  dest: LatLng
+): Promise<{
+  distanceMeters: number;
+  durationMins: number;
+  coords: Array<[number, number]>;
+}> {
+  const url = `https://router.project-osrm.org/route/v1/driving/${origin.lng},${origin.lat};${dest.lng},${dest.lat}?overview=full&geometries=geojson`;
+  try {
+    const res = await fetch(url);
+    if (res.ok) {
+      const data = (await res.json()) as {
+        code?: string;
+        routes?: Array<{
+          distance: number;
+          duration: number;
+          geometry?: { coordinates?: Array<[number, number]> };
+        }>;
+      };
+      const primary = data.routes?.[0];
+      if (primary && primary.distance > 0) {
+        const coords: Array<[number, number]> = (
+          primary.geometry?.coordinates ?? []
+        ).map(([lng, lat]) => [lat, lng]);
+        return {
+          distanceMeters: primary.distance,
+          durationMins: Math.max(1, Math.round(primary.duration / 60)),
+          coords:
+            coords.length >= 2
+              ? coords
+              : [
+                  [origin.lat, origin.lng],
+                  [dest.lat, dest.lng],
+                ],
+        };
+      }
+    }
+  } catch (err) {
+    console.warn('OSRM route fallback used:', err);
+  }
+
+  // Graceful fallback if OSRM demo server is busy
+  const straightKm = haversineKm(origin, dest);
+  const estRoadMeters = Math.max(500, Math.round(straightKm * 1.28 * 1000));
+  const estMins = Math.max(3, Math.round((estRoadMeters / 1000 / 42) * 60));
+  return {
+    distanceMeters: estRoadMeters,
+    durationMins: estMins,
+    coords: [
+      [origin.lat, origin.lng],
+      [dest.lat, dest.lng],
+    ],
   };
 }
 
@@ -255,17 +537,11 @@ const PlaceAutocompleteField: React.FC<PlaceAutocompleteFieldProps> = ({
   onSelectPlace,
   onEnterSubmit,
 }) => {
-  const placesLib = useMapsLibrary('places');
   const [isFocused, setIsFocused] = useState(false);
   const [suppressQuery, setSuppressQuery] = useState(false);
+  const [suggestions, setSuggestions] = useState<PlaceOption[]>([]);
+  const [isLoading, setIsLoading] = useState(false);
   const containerRef = useRef<HTMLDivElement | null>(null);
-
-  const { suggestions, isLoading, error, retry, resetSession } =
-    useAutocompleteSuggestions(
-      value,
-      PERTH_AUTOCOMPLETE_OPTIONS,
-      isFocused && !suppressQuery
-    );
 
   useEffect(() => {
     const handleOutsideClick = (event: MouseEvent) => {
@@ -280,41 +556,38 @@ const PlaceAutocompleteField: React.FC<PlaceAutocompleteFieldProps> = ({
     return () => document.removeEventListener('mousedown', handleOutsideClick);
   }, []);
 
-  const handleSelectSuggestion = useCallback(
-    async (suggestion: google.maps.places.AutocompleteSuggestion) => {
-      const pred = suggestion.placePrediction;
-      if (!placesLib || !pred) return;
+  useEffect(() => {
+    const trimmed = value.trim();
+    if (!isFocused || suppressQuery || trimmed.length < 2) {
+      setSuggestions([]);
+      setIsLoading(false);
+      return;
+    }
 
-      const fallbackText = pred.text?.text ?? value;
-      setSuppressQuery(true);
-      setIsFocused(false);
+    const controller = new AbortController();
+    const timer = window.setTimeout(() => {
+      setIsLoading(true);
+      searchPerthPlaces(trimmed, controller.signal)
+        .then((opts) => {
+          setSuggestions(opts);
+          setIsLoading(false);
+        })
+        .catch((err) => {
+          if ((err as Error)?.name !== 'AbortError') {
+            setSuggestions([]);
+            setIsLoading(false);
+          }
+        });
+    }, 260);
 
-      const place = pred.toPlace();
-      try {
-        // Uses JS SDK camelCase field names (Places API New)
-        await place.fetchFields({
-          fields: ['displayName', 'formattedAddress', 'location', 'viewport'],
-        });
-        const resolvedLabel =
-          place.displayName || place.formattedAddress || fallbackText;
-        const resolvedLoc = toLatLngLiteral(place.location);
-        onSelectPlace({
-          label: resolvedLabel,
-          location: resolvedLoc,
-        });
-        resetSession();
-      } catch (err: unknown) {
-        notifyIfGmpQuotaError(err);
-        console.error('Place detail fetch halted:', err);
-        onSelectPlace({ label: fallbackText });
-        resetSession();
-      }
-    },
-    [placesLib, value, onSelectPlace, resetSession]
-  );
+    return () => {
+      window.clearTimeout(timer);
+      controller.abort();
+    };
+  }, [value, isFocused, suppressQuery]);
 
   const showDropdown =
-    isFocused && !suppressQuery && (suggestions.length > 0 || isLoading || Boolean(error));
+    isFocused && !suppressQuery && (suggestions.length > 0 || isLoading);
 
   return (
     <div ref={containerRef} className="relative">
@@ -356,7 +629,7 @@ const PlaceAutocompleteField: React.FC<PlaceAutocompleteFieldProps> = ({
             onClick={() => {
               setSuppressQuery(false);
               onChangeText('');
-              resetSession();
+              setSuggestions([]);
             }}
             aria-label={`Clear ${label}`}
             className="absolute right-2.5 flex h-5 w-5 items-center justify-center rounded-full text-[#8A8E9E] hover:bg-[#ECEEF6] hover:text-[#1E2029]"
@@ -370,7 +643,7 @@ const PlaceAutocompleteField: React.FC<PlaceAutocompleteFieldProps> = ({
         <div
           role="listbox"
           aria-label={`${label} suggestions`}
-          className="absolute left-0 right-0 top-full z-30 mt-1.5 overflow-hidden rounded-xl border border-[#E3E6F3] bg-white shadow-[0_14px_34px_-12px_rgba(30,32,41,0.22)]"
+          className="absolute left-0 right-0 top-full z-[500] mt-1.5 overflow-hidden rounded-xl border border-[#E3E6F3] bg-white shadow-[0_14px_34px_-12px_rgba(30,32,41,0.22)]"
         >
           {isLoading && suggestions.length === 0 && (
             <div className="flex items-center gap-2 px-3 py-2.5 text-[12px] text-[#7A7E94]">
@@ -379,48 +652,38 @@ const PlaceAutocompleteField: React.FC<PlaceAutocompleteFieldProps> = ({
             </div>
           )}
 
-          {error && (
-            <div className="flex items-center justify-between gap-2 px-3 py-2.5 text-[12px] text-amber-800 bg-amber-50">
-              <span>Suggestions unavailable right now.</span>
-              <button
-                type="button"
-                onClick={retry}
-                className="font-semibold text-[#5B5CE6] underline hover:text-[#4A4BD4]"
-              >
-                Retry
-              </button>
-            </div>
-          )}
-
           {suggestions.length > 0 && (
             <ul className="max-h-56 divide-y divide-[#F3F4FA] overflow-y-auto">
-              {suggestions.map((suggestion) => {
-                const pred = suggestion.placePrediction;
-                if (!pred) return null;
-                const mainText = pred.mainText?.text ?? pred.text?.text ?? '';
-                const secondaryText = pred.secondaryText?.text ?? '';
-                return (
-                  <li key={pred.placeId || pred.text?.text}>
-                    <button
-                      type="button"
-                      onClick={() => void handleSelectSuggestion(suggestion)}
-                      className="flex w-full items-start gap-2.5 px-3 py-2 text-left transition-colors hover:bg-[#F5F6FE]"
-                    >
-                      <MapPin className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#5B5CE6]" />
-                      <div className="min-w-0 flex-1">
-                        <div className="truncate text-[12.5px] font-semibold text-[#1E2029]">
-                          {mainText}
-                        </div>
-                        {secondaryText && (
-                          <div className="truncate text-[11px] text-[#84889E]">
-                            {secondaryText}
-                          </div>
-                        )}
+              {suggestions.map((opt) => (
+                <li key={opt.id}>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setSuppressQuery(true);
+                      setIsFocused(false);
+                      onSelectPlace({
+                        label: opt.secondary
+                          ? `${opt.label}, ${opt.secondary.split(',')[0]}`
+                          : opt.label,
+                        location: opt.location,
+                      });
+                    }}
+                    className="flex w-full items-start gap-2.5 px-3 py-2 text-left transition-colors hover:bg-[#F5F6FE]"
+                  >
+                    <MapPin className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#5B5CE6]" />
+                    <div className="min-w-0 flex-1">
+                      <div className="truncate text-[12.5px] font-semibold text-[#1E2029]">
+                        {opt.label}
                       </div>
-                    </button>
-                  </li>
-                );
-              })}
+                      {opt.secondary && (
+                        <div className="truncate text-[11px] text-[#84889E]">
+                          {opt.secondary}
+                        </div>
+                      )}
+                    </div>
+                  </button>
+                </li>
+              ))}
             </ul>
           )}
         </div>
@@ -429,70 +692,102 @@ const PlaceAutocompleteField: React.FC<PlaceAutocompleteFieldProps> = ({
   );
 };
 
-interface RoutePolylineLayerProps {
-  activeRoute: google.maps.routes.Route | null;
-  strokeColor: string;
+function createPinIcon(letter: 'A' | 'B', bg: string, border: string): L.DivIcon {
+  return L.divIcon({
+    className: '',
+    iconSize: [28, 34],
+    iconAnchor: [14, 34],
+    html: `<div style="display:flex;align-items:center;justify-content:center;width:28px;height:28px;border-radius:9999px;background:${bg};border:2.5px solid ${border};color:#ffffff;font-weight:800;font-size:12px;box-shadow:0 6px 14px rgba(15,23,42,0.28);font-family:system-ui,sans-serif;">${letter}</div>`,
+  });
 }
 
-/** Renders the active route's native polylines via useRef and fits viewport cleanly. */
-const RoutePolylineLayer: React.FC<RoutePolylineLayerProps> = ({
-  activeRoute,
-  strokeColor,
-}) => {
-  const map = useMap();
-  const polylinesRef = useRef<google.maps.Polyline[]>([]);
-
-  useEffect(() => {
-    polylinesRef.current.forEach((p) => p.setMap(null));
-    polylinesRef.current = [];
-
-    if (!map || !activeRoute) return;
-
-    const newPolylines = activeRoute.createPolylines();
-    newPolylines.forEach((polyline: google.maps.Polyline) => {
-      polyline.setOptions({
-        strokeColor,
-        strokeWeight: 5,
-        strokeOpacity: 0.92,
-      });
-      polyline.setMap(map);
-    });
-    polylinesRef.current = newPolylines;
-
-    if (activeRoute.viewport) {
-      map.fitBounds(activeRoute.viewport, 44);
-    }
-
-    return () => {
-      polylinesRef.current.forEach((p) => p.setMap(null));
-      polylinesRef.current = [];
-    };
-  }, [map, activeRoute, strokeColor]);
-
-  return null;
-};
-
-const FareCalculatorInner: React.FC = () => {
-  // Modern Routes library via @vis.gl/react-google-maps (replaces legacy DirectionsService)
-  // Ref: https://developers.google.com/maps/documentation/javascript/routes?utm_campaign=gmp_mcp_codeassist_v1_aistudio
-  const routesLib = useMapsLibrary('routes');
-
+export const PerthFareCalculator: React.FC = () => {
   const [origin, setOrigin] = useState<SelectedEndpoint>({ label: '' });
   const [destination, setDestination] = useState<SelectedEndpoint>({ label: '' });
   const [selectedMode, setSelectedMode] = useState<ModeId>('car');
   const [isCalculating, setIsCalculating] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
-  const [result, setResult] = useState<FareCalculationResult | null>(null);
+  const [result, setResult] = useState<FareResult | null>(null);
 
-  const inFlightKeyRef = useRef<string | null>(null);
-  const lastFetchedKeyRef = useRef<string | null>(null);
+  const mapContainerRef = useRef<HTMLDivElement | null>(null);
+  const mapInstanceRef = useRef<L.Map | null>(null);
+  const routeLayerRef = useRef<L.LayerGroup | null>(null);
+
+  // Initialize free Leaflet map with crisp Carto Voyager tiles (OpenStreetMap)
+  useEffect(() => {
+    if (!mapContainerRef.current || mapInstanceRef.current) return;
+
+    const map = L.map(mapContainerRef.current, {
+      center: [PERTH_DEFAULT_CENTER.lat, PERTH_DEFAULT_CENTER.lng],
+      zoom: 11,
+      zoomControl: true,
+      scrollWheelZoom: false,
+    });
+
+    L.tileLayer(
+      'https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png',
+      {
+        attribution:
+          '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap</a> &copy; <a href="https://carto.com/" target="_blank" rel="noopener noreferrer">CARTO</a>',
+        maxZoom: 19,
+      }
+    ).addTo(map);
+
+    routeLayerRef.current = L.layerGroup().addTo(map);
+    mapInstanceRef.current = map;
+
+    return () => {
+      map.remove();
+      mapInstanceRef.current = null;
+      routeLayerRef.current = null;
+    };
+  }, []);
+
+  // Update route polyline and markers whenever result or selectedMode changes
+  useEffect(() => {
+    const map = mapInstanceRef.current;
+    const layer = routeLayerRef.current;
+    if (!map || !layer) return;
+
+    layer.clearLayers();
+    if (!result) return;
+
+    const strokeColor =
+      selectedMode === 'car'
+        ? '#5B5CE6'
+        : selectedMode === 'bus'
+        ? '#0EA5E9'
+        : '#16A34A';
+
+    const polyline = L.polyline(result.routeCoords, {
+      color: strokeColor,
+      weight: 5,
+      opacity: 0.9,
+      dashArray: selectedMode === 'train' ? '8 6' : undefined,
+    }).addTo(layer);
+
+    L.marker([result.originPin.lat, result.originPin.lng], {
+      icon: createPinIcon('A', '#16A34A', '#ffffff'),
+      title: `Start: ${result.originLabel}`,
+    })
+      .bindTooltip(`Start: ${result.originLabel}`, { direction: 'top', offset: [0, -28] })
+      .addTo(layer);
+
+    L.marker([result.destinationPin.lat, result.destinationPin.lng], {
+      icon: createPinIcon('B', '#5B5CE6', '#ffffff'),
+      title: `End: ${result.destinationLabel}`,
+    })
+      .bindTooltip(`End: ${result.destinationLabel}`, { direction: 'top', offset: [0, -28] })
+      .addTo(layer);
+
+    const bounds = polyline.getBounds();
+    if (bounds.isValid()) {
+      map.fitBounds(bounds, { padding: [36, 36], maxZoom: 15 });
+    }
+  }, [result, selectedMode]);
 
   const computeTrip = useCallback(
-    async (
-      fromEndpoint: SelectedEndpoint,
-      toEndpoint: SelectedEndpoint,
-      force = false
-    ) => {
+    async (fromEndpoint: SelectedEndpoint, toEndpoint: SelectedEndpoint) => {
       const fromText = fromEndpoint.label.trim();
       const toText = toEndpoint.label.trim();
 
@@ -501,158 +796,71 @@ const FareCalculatorInner: React.FC = () => {
         return;
       }
 
-      if (!routesLib) {
-        setErrorMessage('Google Maps routing library is still loading. Please try again in a moment.');
-        return;
-      }
-
-      const originArg: string | google.maps.LatLngLiteral =
-        fromEndpoint.location ?? fromText;
-      const destArg: string | google.maps.LatLngLiteral =
-        toEndpoint.location ?? toText;
-
-      const reqKey = `${
-        typeof originArg === 'string'
-          ? originArg.toLowerCase()
-          : `${originArg.lat},${originArg.lng}`
-      }->${
-        typeof destArg === 'string'
-          ? destArg.toLowerCase()
-          : `${destArg.lat},${destArg.lng}`
-      }`;
-
-      if (!force && (inFlightKeyRef.current === reqKey || lastFetchedKeyRef.current === reqKey)) {
-        return;
-      }
-
-      inFlightKeyRef.current = reqKey;
       setIsCalculating(true);
       setErrorMessage(null);
 
       try {
-        // Run DRIVING and TRANSIT (with alternatives) in parallel using modern Route.computeRoutes
-        const drivingRequest: google.maps.routes.ComputeRoutesRequest = {
-          origin: originArg,
-          destination: destArg,
-          travelMode: 'DRIVING',
-          fields: ['path', 'distanceMeters', 'durationMillis', 'viewport', 'legs'],
-          internalUsageAttributionIds: ['gmp_mcp_codeassist_v1_aistudio'],
-        };
+        let originLoc = fromEndpoint.location;
+        let destLoc = toEndpoint.location;
+        let resolvedFromLabel = fromText;
+        let resolvedToLabel = toText;
 
-        const transitRequest: google.maps.routes.ComputeRoutesRequest = {
-          origin: originArg,
-          destination: destArg,
-          travelMode: 'TRANSIT',
-          computeAlternativeRoutes: true,
-          fields: ['path', 'distanceMeters', 'durationMillis', 'viewport', 'legs'],
-          internalUsageAttributionIds: ['gmp_mcp_codeassist_v1_aistudio'],
-        };
-
-        const [drivingOutcome, transitOutcome] = await Promise.allSettled([
-          routesLib.Route.computeRoutes(drivingRequest),
-          routesLib.Route.computeRoutes(transitRequest),
-        ]);
-
-        // Only apply if this is still the latest request
-        if (inFlightKeyRef.current !== reqKey) return;
-        inFlightKeyRef.current = null;
-        lastFetchedKeyRef.current = reqKey;
-
-        let quotaTriggered = false;
-        let parsedDriving: ParsedDrivingRoute | null = null;
-        let parsedTransitList: ParsedTransitRoute[] = [];
-
-        if (drivingOutcome.status === 'fulfilled') {
-          const primaryDrive = drivingOutcome.value.routes?.[0];
-          if (primaryDrive) {
-            const firstLeg = primaryDrive.legs?.[0];
-            const lastLeg = primaryDrive.legs?.[primaryDrive.legs.length - 1];
-            parsedDriving = {
-              route: primaryDrive,
-              distanceMeters: primaryDrive.distanceMeters ?? firstLeg?.distanceMeters ?? 0,
-              durationMillis: primaryDrive.durationMillis ?? firstLeg?.durationMillis ?? 0,
-              startLocation: toLatLngLiteral(firstLeg?.startLocation),
-              endLocation: toLatLngLiteral(lastLeg?.endLocation),
-            };
+        if (!originLoc) {
+          const matches = await searchPerthPlaces(fromText);
+          if (matches.length === 0) {
+            setErrorMessage(
+              `Could not find "${fromText}" in Perth. Try selecting a suburb or landmark from the suggestions.`
+            );
+            setIsCalculating(false);
+            return;
           }
-        } else {
-          if (notifyIfGmpQuotaError(drivingOutcome.reason)) {
-            quotaTriggered = true;
-          }
-          console.error('Driving route computation failed:', drivingOutcome.reason);
+          originLoc = matches[0].location;
+          resolvedFromLabel = matches[0].label;
         }
 
-        if (transitOutcome.status === 'fulfilled') {
-          const transitRoutes = transitOutcome.value.routes ?? [];
-          parsedTransitList = transitRoutes.map(parseTransitRoute);
-        } else {
-          if (notifyIfGmpQuotaError(transitOutcome.reason)) {
-            quotaTriggered = true;
+        if (!destLoc) {
+          const matches = await searchPerthPlaces(toText);
+          if (matches.length === 0) {
+            setErrorMessage(
+              `Could not find "${toText}" in Perth. Try selecting a suburb or landmark from the suggestions.`
+            );
+            setIsCalculating(false);
+            return;
           }
-          console.error('Transit route computation failed:', transitOutcome.reason);
+          destLoc = matches[0].location;
+          resolvedToLabel = matches[0].label;
         }
 
-        if (!parsedDriving && parsedTransitList.length === 0) {
-          setResult(null);
-          setErrorMessage(
-            quotaTriggered
-              ? 'Google Maps Platform daily quota reached. Unable to compute live routes right now.'
-              : 'No drivable or public transport route found between those two points. Try adding "Perth WA" or selecting a suggestion from the dropdown.'
-          );
-          return;
-        }
-
-        // Pick best Bus option (prefer bus-only first, otherwise fastest route involving a bus)
-        const busRoute =
-          parsedTransitList.find((r) => r.hasBus && !r.hasTrain) ??
-          parsedTransitList.find((r) => r.hasBus) ??
-          null;
-
-        // Pick best Train option (prefer train-only first, otherwise fastest route involving a train)
-        const trainRoute =
-          parsedTransitList.find((r) => r.hasTrain && !r.hasBus) ??
-          parsedTransitList.find((r) => r.hasTrain) ??
-          null;
-
-        const originPin =
-          fromEndpoint.location ??
-          parsedDriving?.startLocation ??
-          trainRoute?.startLocation ??
-          busRoute?.startLocation ??
-          null;
-        const destinationPin =
-          toEndpoint.location ??
-          parsedDriving?.endLocation ??
-          trainRoute?.endLocation ??
-          busRoute?.endLocation ??
-          null;
+        const driving = await fetchDrivingRoute(originLoc, destLoc);
+        const { bus, train } = buildTransitEstimates(
+          originLoc,
+          destLoc,
+          driving.distanceMeters,
+          driving.durationMins
+        );
 
         setResult({
-          originLabel: fromText,
-          destinationLabel: toText,
-          driving: parsedDriving,
-          busRoute,
-          trainRoute,
-          originPin,
-          destinationPin,
+          originLabel: resolvedFromLabel,
+          destinationLabel: resolvedToLabel,
+          originPin: originLoc,
+          destinationPin: destLoc,
+          routeCoords: driving.coords,
+          drivingDistanceMeters: driving.distanceMeters,
+          drivingDurationMins: driving.durationMins,
+          bus,
+          train,
         });
-
-        // Default to Car if driving exists, otherwise whichever transit mode is available
-        if (parsedDriving) {
-          setSelectedMode('car');
-        } else if (trainRoute) {
-          setSelectedMode('train');
-        } else if (busRoute) {
-          setSelectedMode('bus');
-        }
+        setSelectedMode('car');
+      } catch (err) {
+        console.error('Fare calculation error:', err);
+        setErrorMessage(
+          'Unable to calculate route right now. Please check your connection and try again.'
+        );
       } finally {
-        if (inFlightKeyRef.current === reqKey) {
-          inFlightKeyRef.current = null;
-        }
         setIsCalculating(false);
       }
     },
-    [routesLib]
+    []
   );
 
   const handleSwap = () => {
@@ -660,40 +868,16 @@ const FareCalculatorInner: React.FC = () => {
     const nextDest = origin;
     setOrigin(nextOrigin);
     setDestination(nextDest);
-    lastFetchedKeyRef.current = null;
   };
 
-  const handleQuickRoute = (preset: { from: string; to: string }) => {
-    const fromEp: SelectedEndpoint = { label: preset.from };
-    const toEp: SelectedEndpoint = { label: preset.to };
-    setOrigin(fromEp);
-    setDestination(toEp);
-    lastFetchedKeyRef.current = null;
-    void computeTrip(fromEp, toEp, true);
+  const handleQuickRoute = (preset: { from: SelectedEndpoint; to: SelectedEndpoint }) => {
+    setOrigin(preset.from);
+    setDestination(preset.to);
+    void computeTrip(preset.from, preset.to);
   };
 
-  const activeRouteObj = useMemo(() => {
-    if (!result) return null;
-    if (selectedMode === 'car') return result.driving?.route ?? null;
-    if (selectedMode === 'bus') return result.busRoute?.route ?? result.driving?.route ?? null;
-    return result.trainRoute?.route ?? result.driving?.route ?? null;
-  }, [result, selectedMode]);
-
-  const activeStrokeColor =
-    selectedMode === 'car'
-      ? '#5B5CE6'
-      : selectedMode === 'bus'
-      ? '#0EA5E9'
-      : '#16A34A';
-
-  const carEstimate = result?.driving
-    ? estimateCarCosts(result.driving.distanceMeters, result.driving.durationMillis)
-    : null;
-  const busEstimate = result?.busRoute
-    ? estimateTransperthFare(result.busRoute.distanceMeters)
-    : null;
-  const trainEstimate = result?.trainRoute
-    ? estimateTransperthFare(result.trainRoute.distanceMeters)
+  const carEstimate = result
+    ? estimateCarCosts(result.drivingDistanceMeters, result.drivingDurationMins)
     : null;
 
   const googleMapsDirectionsUrl = useMemo(() => {
@@ -701,7 +885,9 @@ const FareCalculatorInner: React.FC = () => {
     const travelmode = selectedMode === 'car' ? 'driving' : 'transit';
     return `https://www.google.com/maps/dir/?api=1&origin=${encodeURIComponent(
       origin.label.trim()
-    )}&destination=${encodeURIComponent(destination.label.trim())}&travelmode=${travelmode}`;
+    )}&destination=${encodeURIComponent(
+      destination.label.trim()
+    )}&travelmode=${travelmode}`;
   }, [origin.label, destination.label, selectedMode]);
 
   return (
@@ -723,7 +909,7 @@ const FareCalculatorInner: React.FC = () => {
         </div>
         <span className="inline-flex items-center gap-1 rounded-lg bg-[#EEF0FF] px-2.5 py-1 text-[10.5px] font-semibold text-[#5B5CE6] whitespace-nowrap">
           <Navigation className="h-3 w-3" />
-          Google Maps Live Routes
+          Interactive Perth Routing
         </span>
       </div>
 
@@ -733,18 +919,12 @@ const FareCalculatorInner: React.FC = () => {
           <PlaceAutocompleteField
             id="fare-origin-input"
             label="Starting Point"
-            placeholder="e.g. Fremantle Station, Cottesloe..."
+            placeholder="e.g. Fremantle, Cottesloe, Murdoch..."
             dotColor="#16A34A"
             value={origin.label}
-            onChangeText={(text) => {
-              setOrigin({ label: text });
-              lastFetchedKeyRef.current = null;
-            }}
-            onSelectPlace={(ep) => {
-              setOrigin(ep);
-              lastFetchedKeyRef.current = null;
-            }}
-            onEnterSubmit={() => void computeTrip(origin, destination, true)}
+            onChangeText={(text) => setOrigin({ label: text })}
+            onSelectPlace={(ep) => setOrigin(ep)}
+            onEnterSubmit={() => void computeTrip(origin, destination)}
           />
 
           <div className="flex justify-center md:pb-1">
@@ -762,18 +942,12 @@ const FareCalculatorInner: React.FC = () => {
           <PlaceAutocompleteField
             id="fare-destination-input"
             label="Ending Point"
-            placeholder="e.g. Perth CBD, Perth Airport..."
+            placeholder="e.g. Perth CBD, Subiaco, Perth Airport..."
             dotColor="#5B5CE6"
             value={destination.label}
-            onChangeText={(text) => {
-              setDestination({ label: text });
-              lastFetchedKeyRef.current = null;
-            }}
-            onSelectPlace={(ep) => {
-              setDestination(ep);
-              lastFetchedKeyRef.current = null;
-            }}
-            onEnterSubmit={() => void computeTrip(origin, destination, true)}
+            onChangeText={(text) => setDestination({ label: text })}
+            onSelectPlace={(ep) => setDestination(ep)}
+            onEnterSubmit={() => void computeTrip(origin, destination)}
           />
         </div>
 
@@ -798,7 +972,7 @@ const FareCalculatorInner: React.FC = () => {
           <button
             type="button"
             disabled={isCalculating || !origin.label.trim() || !destination.label.trim()}
-            onClick={() => void computeTrip(origin, destination, true)}
+            onClick={() => void computeTrip(origin, destination)}
             className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-[#5B5CE6] px-4 py-2 text-[12.5px] font-bold text-white shadow-xs transition-all hover:bg-[#4A4BD4] disabled:cursor-not-allowed disabled:opacity-50"
           >
             {isCalculating ? (
@@ -840,7 +1014,7 @@ const FareCalculatorInner: React.FC = () => {
                 </span>
               </div>
               <span className="text-[11px] text-[#8A8E9E]">
-                Click a mode to preview its route on the map
+                Click a mode to highlight it on the map
               </span>
             </div>
 
@@ -863,18 +1037,12 @@ const FareCalculatorInner: React.FC = () => {
                       </span>
                       Car Hire / Rideshare
                     </span>
-                    <span
-                      className={`rounded-md px-1.5 py-0.5 text-[10px] font-bold ${
-                        result.driving
-                          ? 'bg-emerald-50 text-emerald-700'
-                          : 'bg-slate-100 text-slate-500'
-                      }`}
-                    >
-                      {result.driving ? 'Available' : 'Unavailable'}
+                    <span className="rounded-md bg-emerald-50 px-1.5 py-0.5 text-[10px] font-bold text-emerald-700">
+                      Available
                     </span>
                   </div>
 
-                  {result.driving && carEstimate ? (
+                  {carEstimate && (
                     <div className="mt-2.5 space-y-1.5">
                       <div>
                         <div className="text-[18px] font-extrabold tracking-tight text-[#1E2029]">
@@ -889,23 +1057,17 @@ const FareCalculatorInner: React.FC = () => {
                         ~${carEstimate.fuelEstimate} fuel + {carEstimate.dailyHireRange}
                       </div>
                     </div>
-                  ) : (
-                    <p className="mt-2.5 text-[11.5px] text-[#8A8E9E]">
-                      Driving route not available between these points.
-                    </p>
                   )}
                 </div>
 
-                {result.driving && (
-                  <div className="mt-3 flex items-center gap-3 border-t border-[#ECEEF6] pt-2 text-[11px] font-semibold text-[#5C6073]">
-                    <span className="inline-flex items-center gap-1">
-                      <Clock className="h-3 w-3 text-[#5B5CE6]" />
-                      {formatDuration(result.driving.durationMillis)}
-                    </span>
-                    <span>•</span>
-                    <span>{formatDistance(result.driving.distanceMeters)}</span>
-                  </div>
-                )}
+                <div className="mt-3 flex items-center gap-3 border-t border-[#ECEEF6] pt-2 text-[11px] font-semibold text-[#5C6073]">
+                  <span className="inline-flex items-center gap-1">
+                    <Clock className="h-3 w-3 text-[#5B5CE6]" />
+                    {formatDuration(result.drivingDurationMins)}
+                  </span>
+                  <span>•</span>
+                  <span>{formatDistance(result.drivingDistanceMeters)}</span>
+                </div>
               </button>
 
               {/* 2. BUS CARD */}
@@ -928,57 +1090,44 @@ const FareCalculatorInner: React.FC = () => {
                     </span>
                     <span
                       className={`rounded-md px-1.5 py-0.5 text-[10px] font-bold ${
-                        result.busRoute
+                        result.bus.available
                           ? 'bg-sky-50 text-sky-700'
                           : 'bg-slate-100 text-slate-500'
                       }`}
                     >
-                      {result.busRoute
-                        ? result.busRoute.hasTrain
-                          ? 'Bus + Train'
-                          : 'Direct Bus'
-                        : 'Not listed'}
+                      {result.bus.available ? result.bus.modeBadge : 'Outside metro'}
                     </span>
                   </div>
 
-                  {result.busRoute && busEstimate ? (
+                  {result.bus.available ? (
                     <div className="mt-2.5 space-y-1.5">
                       <div>
                         <div className="text-[18px] font-extrabold tracking-tight text-[#1E2029]">
-                          {busEstimate.smartRider}
+                          {result.bus.smartRider}
                         </div>
                         <div className="text-[10.5px] font-medium text-[#73778C]">
-                          SmartRider ({busEstimate.zoneLabel}) • Cash {busEstimate.cash}
+                          SmartRider ({result.bus.zoneLabel}) • Cash {result.bus.cash}
                         </div>
                       </div>
-                      {result.busRoute.segments.length > 0 && (
-                        <div className="flex flex-wrap gap-1 pt-0.5">
-                          {result.busRoute.segments.slice(0, 3).map((seg, idx) => (
-                            <span
-                              key={`${seg.lineName}-${idx}`}
-                              className="inline-flex items-center rounded-md bg-white border border-sky-200 px-1.5 py-0.5 text-[10px] font-semibold text-sky-800 truncate max-w-[140px]"
-                            >
-                              {seg.lineName}
-                            </span>
-                          ))}
-                        </div>
-                      )}
+                      <p className="text-[11px] leading-snug text-[#5C6073]">
+                        {result.bus.summary}
+                      </p>
                     </div>
                   ) : (
                     <p className="mt-2.5 text-[11.5px] text-[#8A8E9E]">
-                      No bus route returned for this trip right now. Check Train or Car Hire.
+                      Outside standard Transperth metro bus range. Consider Car Hire.
                     </p>
                   )}
                 </div>
 
-                {result.busRoute && (
+                {result.bus.available && (
                   <div className="mt-3 flex items-center gap-3 border-t border-[#ECEEF6] pt-2 text-[11px] font-semibold text-[#5C6073]">
                     <span className="inline-flex items-center gap-1">
                       <Clock className="h-3 w-3 text-sky-600" />
-                      {formatDuration(result.busRoute.durationMillis)}
+                      ~{formatDuration(result.bus.durationMins)}
                     </span>
                     <span>•</span>
-                    <span>{formatDistance(result.busRoute.distanceMeters)}</span>
+                    <span>{formatDistance(result.bus.distanceMeters)}</span>
                   </div>
                 )}
               </button>
@@ -1003,57 +1152,54 @@ const FareCalculatorInner: React.FC = () => {
                     </span>
                     <span
                       className={`rounded-md px-1.5 py-0.5 text-[10px] font-bold ${
-                        result.trainRoute
+                        result.train.available
                           ? 'bg-emerald-50 text-emerald-700'
                           : 'bg-slate-100 text-slate-500'
                       }`}
                     >
-                      {result.trainRoute
-                        ? result.trainRoute.hasBus
-                          ? 'Train + Bus'
-                          : 'Direct Train'
-                        : 'No rail line'}
+                      {result.train.modeBadge}
                     </span>
                   </div>
 
-                  {result.trainRoute && trainEstimate ? (
+                  {result.train.available ? (
                     <div className="mt-2.5 space-y-1.5">
                       <div>
                         <div className="text-[18px] font-extrabold tracking-tight text-[#1E2029]">
-                          {trainEstimate.smartRider}
+                          {result.train.smartRider}
                         </div>
                         <div className="text-[10.5px] font-medium text-[#73778C]">
-                          SmartRider ({trainEstimate.zoneLabel}) • Cash {trainEstimate.cash}
+                          SmartRider ({result.train.zoneLabel}) • Cash {result.train.cash}
                         </div>
                       </div>
-                      {result.trainRoute.segments.length > 0 && (
-                        <div className="flex flex-wrap gap-1 pt-0.5">
-                          {result.trainRoute.segments.slice(0, 3).map((seg, idx) => (
-                            <span
-                              key={`${seg.lineName}-${idx}`}
-                              className="inline-flex items-center rounded-md bg-white border border-emerald-200 px-1.5 py-0.5 text-[10px] font-semibold text-emerald-800 truncate max-w-[140px]"
-                            >
-                              {seg.lineName}
-                            </span>
-                          ))}
-                        </div>
-                      )}
+                      <div className="flex flex-wrap gap-1 pt-0.5">
+                        {result.train.lines.map((line) => (
+                          <span
+                            key={line}
+                            className="inline-flex items-center rounded-md bg-white border border-emerald-200 px-1.5 py-0.5 text-[10px] font-semibold text-emerald-800"
+                          >
+                            {line}
+                          </span>
+                        ))}
+                      </div>
+                      <p className="text-[11px] leading-snug text-[#5C6073]">
+                        {result.train.summary}
+                      </p>
                     </div>
                   ) : (
                     <p className="mt-2.5 text-[11.5px] text-[#8A8E9E]">
-                      No direct train connection found between these stops. Try Bus or Car Hire.
+                      {result.train.summary}
                     </p>
                   )}
                 </div>
 
-                {result.trainRoute && (
+                {result.train.available && (
                   <div className="mt-3 flex items-center gap-3 border-t border-[#ECEEF6] pt-2 text-[11px] font-semibold text-[#5C6073]">
                     <span className="inline-flex items-center gap-1">
                       <Clock className="h-3 w-3 text-emerald-600" />
-                      {formatDuration(result.trainRoute.durationMillis)}
+                      ~{formatDuration(result.train.durationMins)}
                     </span>
                     <span>•</span>
-                    <span>{formatDistance(result.trainRoute.distanceMeters)}</span>
+                    <span>{formatDistance(result.train.distanceMeters)}</span>
                   </div>
                 )}
               </button>
@@ -1061,55 +1207,13 @@ const FareCalculatorInner: React.FC = () => {
           </div>
         )}
 
-        {/* Interactive Google Map with explicit height (CF2) & DEMO_MAP_ID for AdvancedMarker (CF9) */}
-        <div className="relative h-[250px] sm:h-[295px] w-full overflow-hidden rounded-xl border border-[#E7E9F4] bg-[#F4F6FC]">
-          <GoogleMap
-            mapId="DEMO_MAP_ID"
-            defaultCenter={PERTH_DEFAULT_CENTER}
-            defaultZoom={11}
-            gestureHandling="greedy"
-            streetViewControl={false}
-            mapTypeControl={false}
-            fullscreenControl={true}
-            internalUsageAttributionIds={['gmp_mcp_codeassist_v1_aistudio']}
-            className="h-full w-full"
-          >
-            <RoutePolylineLayer
-              activeRoute={activeRouteObj}
-              strokeColor={activeStrokeColor}
-            />
+        {/* Free OpenStreetMap / Leaflet Map (Zero API Key, Zero Billing) */}
+        <div
+          ref={mapContainerRef}
+          className="relative z-0 h-[250px] sm:h-[295px] w-full overflow-hidden rounded-xl border border-[#E7E9F4] bg-[#F4F6FC]"
+        />
 
-            {result?.originPin && (
-              <AdvancedMarker
-                position={result.originPin}
-                title={`Start: ${result.originLabel}`}
-              >
-                <Pin
-                  background="#16A34A"
-                  borderColor="#14532D"
-                  glyphColor="#FFFFFF"
-                  glyphText="A"
-                />
-              </AdvancedMarker>
-            )}
-
-            {result?.destinationPin && (
-              <AdvancedMarker
-                position={result.destinationPin}
-                title={`End: ${result.destinationLabel}`}
-              >
-                <Pin
-                  background="#5B5CE6"
-                  borderColor="#3730A3"
-                  glyphColor="#FFFFFF"
-                  glyphText="B"
-                />
-              </AdvancedMarker>
-            )}
-          </GoogleMap>
-        </div>
-
-        {/* Bottom disclaimer + Google Maps Directions link */}
+        {/* Bottom disclaimer + Free Google Maps external link */}
         <div className="flex flex-wrap items-center justify-between gap-2 pt-0.5 text-[11px] text-[#84889E]">
           <span>
             Average Perth/WA estimates in AUD (Transperth 2-zone cap applies across metro bus &amp; train; rideshare/hire rates vary with demand).
@@ -1121,35 +1225,12 @@ const FareCalculatorInner: React.FC = () => {
               rel="noopener noreferrer"
               className="inline-flex shrink-0 items-center gap-1 font-semibold text-[#5B5CE6] hover:text-[#4A4BD4]"
             >
-              <span>Open live directions</span>
+              <span>Open live timetable in Google Maps</span>
               <ExternalLink className="h-3 w-3" />
             </a>
           )}
         </div>
       </div>
     </div>
-  );
-};
-
-export const PerthFareCalculator: React.FC = () => {
-  if (!GOOGLE_MAPS_API_KEY) {
-    return (
-      <div className="rounded-2xl border border-amber-200 bg-amber-50 p-4 text-[12.5px] text-amber-900">
-        <p className="font-bold">Google Maps API key not configured</p>
-        <p className="mt-1 text-[12px]">
-          Add <code className="font-mono font-semibold">VITE_GOOGLE_MAPS_API_KEY</code> to enable live Perth route &amp; fare estimates.
-        </p>
-      </div>
-    );
-  }
-
-  return (
-    <APIProvider
-      apiKey={GOOGLE_MAPS_API_KEY}
-      language="en"
-      region="AU"
-    >
-      <FareCalculatorInner />
-    </APIProvider>
   );
 };
