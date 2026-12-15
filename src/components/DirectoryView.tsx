@@ -15,6 +15,7 @@ import {
   QuickFilterId,
 } from '../data/perthGuideData';
 import { PerthMetroMapCard } from './PerthMetroMapCard';
+import { PerthFareCalculator } from './PerthFareCalculator';
 
 interface DirectoryViewProps {
   activeNav: NavGroupId;
@@ -44,7 +45,7 @@ const GROUP_TITLES: Record<string, { title: string; subtitle: string }> = {
   },
   'transport-auto': {
     title: 'Transport & Auto',
-    subtitle: 'Transperth trains/buses/ferries, Metro Map, SmartRider, FuelWatch, used cars, PPSR and servicing.',
+    subtitle: 'Perth Fare Calculator (car hire, bus & train), Transperth Metro Map, SmartRider, FuelWatch and used cars.',
   },
   utilities: {
     title: 'Utilities',
@@ -117,7 +118,11 @@ export const DirectoryView: React.FC<DirectoryViewProps> = ({
         providers: matchedProviders,
       };
     })
-    .filter((sec) => sec.providers.length > 0);
+    .filter(
+      (sec) =>
+        sec.providers.length > 0 ||
+        (!normalizedQuery && (Boolean(sec.hasFareCalculator) || Boolean(sec.hasMetroMap)))
+    );
 
   const totalMatchingProviders = filteredSections.reduce(
     (sum, s) => sum + s.providers.length,
@@ -222,6 +227,9 @@ export const DirectoryView: React.FC<DirectoryViewProps> = ({
                   {section.providers.length === 1 ? 'item' : 'items'}
                 </span>
               </div>
+
+              {/* Embedded interactive Perth Fare Calculator for the main Transport item */}
+              {section.hasFareCalculator && <PerthFareCalculator />}
 
               {/* Embedded interactive Perth Train Network Map for the Metro Map subsection */}
               {section.hasMetroMap && <PerthMetroMapCard />}

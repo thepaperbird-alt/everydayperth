@@ -40,6 +40,7 @@ export interface GuideSection {
   fieldNote?: string;
   fieldNoteTitle?: string;
   hasMetroMap?: boolean;
+  hasFareCalculator?: boolean;
   image: string;
   providers: ProviderItem[];
 }
@@ -1115,6 +1116,48 @@ export const GUIDE_SECTIONS: GuideSection[] = [
         fremantleFocus: true,
         accentColor: '#4F46E5',
         shortCode: 'FR',
+      },
+    ],
+  },
+  {
+    number: 'fare-calculator',
+    title: 'Fare Calculator',
+    shortTitle: 'Fare Calculator',
+    subtitle: 'Estimate Perth Car Hire / Rideshare, Bus & Train fares between any two Google Maps locations.',
+    group: 'transport-auto',
+    hasFareCalculator: true,
+    fieldNoteTitle: 'Perth Fare Cap Tip',
+    fieldNote:
+      'Transperth caps all metropolitan bus, train and ferry fares at a 2-zone maximum (~$4.16–$4.68 with SmartRider or $5.20 cash), making longer train and bus trips great value compared to rideshare or parking in the CBD.',
+    image: PERTH_IMAGES.transit,
+    providers: [
+      {
+        id: 'transperth-fares-guide',
+        sectionNumber: 'fare-calculator',
+        sectionTitle: 'Fare Calculator',
+        group: 'transport-auto',
+        name: 'Transperth Fares & SmartRider Guide',
+        displayLink: 'transperth.wa.gov.au/Tickets-Fares',
+        url: 'https://www.transperth.wa.gov.au/Tickets-Fares',
+        description: 'Official WA zone fares, SmartRider autoload discounts, Free Transit Zone & DayRider passes.',
+        fremantleFocus: true,
+        isGovOfficial: true,
+        accentColor: '#16A34A',
+        shortCode: 'TF',
+      },
+      {
+        id: 'perth-car-hire-search',
+        sectionNumber: 'fare-calculator',
+        sectionTitle: 'Fare Calculator',
+        group: 'transport-auto',
+        name: 'Perth & Fremantle Car Hire Locations',
+        displayLink: 'Open Google Maps',
+        url: 'https://www.google.com/maps/search/?api=1&query=car+rental+hire+Fremantle+Perth+WA',
+        description: 'Compare nearby car hire branches around Fremantle, Perth CBD and Perth Airport.',
+        fremantleFocus: true,
+        isMapsSearch: true,
+        accentColor: '#5B5CE6',
+        shortCode: 'CH',
       },
     ],
   },

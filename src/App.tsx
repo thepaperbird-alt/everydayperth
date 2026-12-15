@@ -1,4 +1,4 @@
-import React, { useMemo, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   ArrowUpRight,
   ChevronRight,
@@ -51,7 +51,14 @@ export default function App() {
   const [helplinesOpen, setHelplinesOpen] = useState(false);
   const [mobileDrawerOpen, setMobileDrawerOpen] = useState(false);
   const [failedImages, setFailedImages] = useState<Record<string, boolean>>({});
+  const [gmpQuotaExceeded, setGmpQuotaExceeded] = useState(false);
   const mainScrollRef = useRef<HTMLElement | null>(null);
+
+  useEffect(() => {
+    const handleQuotaExceeded = () => setGmpQuotaExceeded(true);
+    window.addEventListener('gmp-quota-exceeded', handleQuotaExceeded);
+    return () => window.removeEventListener('gmp-quota-exceeded', handleQuotaExceeded);
+  }, []);
 
   const scrollWorkspaceToTop = () => {
     if (mainScrollRef.current) {
@@ -114,7 +121,24 @@ export default function App() {
   const showOverview = activeNav === 'overview' && !isSearching;
 
   return (
-    <div className="min-h-screen w-full px-0 py-0 sm:px-3 sm:py-4 lg:px-6 lg:py-6 flex justify-center items-start">
+    <>
+      {gmpQuotaExceeded && (
+        <div className="bg-amber-50 border-b border-amber-200 text-amber-900 px-4 py-2.5 text-xs md:text-sm text-center sticky top-0 z-50 shadow-sm">
+          <span>
+            Google Maps Platform quota reached. If you are the app owner, visit{' '}
+            <a
+              href="https://developers.google.com/maps/ai/ai-studio?utm_campaign=gmp_mcp_codeassist_v1_aistudio#quota_exceeded_errors"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="underline font-semibold text-amber-950 hover:text-amber-800"
+            >
+              maps developer site
+            </a>{' '}
+            for instructions to update your account.
+          </span>
+        </div>
+      )}
+      <div className="min-h-screen w-full px-0 py-0 sm:px-3 sm:py-4 lg:px-6 lg:py-6 flex justify-center items-start">
       {/* Main white rounded dashboard container framed by the soft periwinkle canvas */}
       <div className="flex w-full max-w-[1440px] min-h-screen sm:min-h-[calc(100vh-2rem)] lg:min-h-[calc(100vh-3rem)] flex-col lg:flex-row overflow-hidden bg-white sm:rounded-[28px] lg:rounded-[32px] shadow-[0_26px_64px_-20px_rgba(68,70,148,0.24)]">
         {/* Mobile & Tablet Top Bar (< lg) */}
@@ -466,5 +490,6 @@ export default function App() {
         onJumpToSection={handleJumpToSection}
       />
     </div>
+    </>
   );
 }
